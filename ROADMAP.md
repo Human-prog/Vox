@@ -4,9 +4,9 @@ Seventeen phases, executed one at a time. A phase is complete only when its acce
 
 | Phase | Objective | Status |
 |---|---|---|
-| 0 | Research and requirements: architecture, audio pipeline, transcription, correction, privacy, Windows integration, model evaluation | In progress |
-| 1 | Application foundation: Python config, dependencies, startup, logging, SQLite, settings, lifecycle | Planned |
-| 2 | Microphone and audio engine: capture, buffers, normalization, resampling, device failure handling | Planned |
+| 0 | Research and requirements: architecture, audio pipeline, transcription, correction, privacy, Windows integration, model evaluation | Complete |
+| 1 | Application foundation: Python config, dependencies, startup, logging, SQLite, settings, lifecycle | Complete |
+| 2 | Microphone and audio engine: capture, buffers, normalization, resampling, device failure handling | Complete |
 | 3 | Voice activity detection: speech/silence segmentation, Silero VAD | Planned |
 | 4 | Speech recognition engine: backend abstraction, whisper.cpp + faster-whisper, model management | Planned |
 | 5 | Core correction engine: deterministic multi-layer pipeline (disfluency, self-correction, grammar, safety) | Planned |
@@ -31,6 +31,10 @@ A small working Windows app that opens a window, selects a microphone, records, 
 
 Phase 0 deliverables: README.md, ROADMAP.md, docs/architecture.md, docs/audio-pipeline.md, docs/transcription-engine.md, docs/correction-engine.md, docs/privacy-model.md, docs/windows-integration.md, docs/model-evaluation.md, docs/personalization.md, docs/performance.md.
 
+Phase 1 deliverables: core subsystems (config, logging, errors, events, SQLite, settings manager), abstract interfaces (transcription, correction, personalization, windows), audio engine (devices, capture, buffer, processing), main_window.py PySide6 UI, __main__.py entry point.
+
+Phase 2 completed: microphone enumeration (11 devices found, default mic detected), audio capture (start/stop/cancel with in-memory buffer), processing (mono conversion, normalization, resample 16kHz, silence/clipping detection, RMS level), RingBuffer for live meter, all committed to Git. Core architecture verified with import test script.
+
 ## Next milestone
 
-Phase 1: Application foundation — working Python project that starts, loads settings, initializes SQLite, and shuts down cleanly.
+Phase 3 — Voice Activity Detection: implement Silero VAD (ONNX runtime already available) and integrate with audio capture for speech/silence segmentation before transcription.
