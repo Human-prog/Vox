@@ -1,9 +1,9 @@
 """Project Vox — local-first voice dictation, transcription, and correction.
 
-Phase 0 scaffold. No application logic is implemented yet; this package
-marker exists so `src/vox` is a recognized Python package when Phase 1
-implements the application foundation.
+Phase 1: application foundation. Core subsystems (audio, transcription,
+correction, personalization, Windows integration) are defined behind abstract
+interfaces and wired incrementally in later phases.
 """
 
-__version__ = "0.1.0"
-__phase__ = 0
+__version__ = "0.2.0"
+__phase__ = 1
