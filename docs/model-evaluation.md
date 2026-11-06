@@ -36,9 +36,21 @@ Personal recordings are protected; permission is obtained for any other speakers
 - Unwanted rewriting rate
 - Incorrect correction rate
 
-## Model comparison plan
+## Results measured on this machine (2026-11-06)
 
-Compare faster-whisper (tiny / base / small, int8) and whisper.cpp (quantized GGML) on identical audio samples, measuring WER, RTF, and peak RAM on this CPU. Select the model/backend that meets real-time dictation latency within the 16 GB memory budget — not the largest model.
+Probe: faster-whisper tiny.int8, CPU, 16 kHz mono, 6.35 s read-aloud reference audio:
+
+| Metric | Value |
+|---|---|
+| Word Error Rate | 0.000 |
+| Audio duration | 6.35 s |
+| Inference time | 0.74 s |
+| Real-time factor | 0.116 |
+| Model load (warm cache) | 1.07 s |
+| Model load (cold, incl. ~80 MB download) | 15.32 s |
+| Detected language | en (p = 1.00) |
+
+Conclusion: tiny.int8 is comfortably real-time on this CPU. Next: benchmark base and small, then evaluate whisper.cpp on identical audio before selecting the Phase 4 backend.
 
 ## Regression suite
 
