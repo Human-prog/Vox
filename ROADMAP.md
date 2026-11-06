@@ -1,0 +1,36 @@
+# Project Vox Roadmap
+
+Seventeen phases, executed one at a time. A phase is complete only when its acceptance criteria pass and results are reported.
+
+| Phase | Objective | Status |
+|---|---|---|
+| 0 | Research and requirements: architecture, audio pipeline, transcription, correction, privacy, Windows integration, model evaluation | In progress |
+| 1 | Application foundation: Python config, dependencies, startup, logging, SQLite, settings, lifecycle | Planned |
+| 2 | Microphone and audio engine: capture, buffers, normalization, resampling, device failure handling | Planned |
+| 3 | Voice activity detection: speech/silence segmentation, Silero VAD | Planned |
+| 4 | Speech recognition engine: backend abstraction, whisper.cpp + faster-whisper, model management | Planned |
+| 5 | Core correction engine: deterministic multi-layer pipeline (disfluency, self-correction, grammar, safety) | Planned |
+| 6 | Advanced AI correction: optional local LLM adapter, structured output, safety comparison | Planned |
+| 7 | Personal dictionary and learning: user-controlled vocabulary preferences | Planned |
+| 8 | Context-aware formatting: app detection, opt-in text context, formatting profiles | Planned |
+| 9 | Windows integration: global hotkey, floating indicator, text insertion, focus preservation | Planned |
+| 10 | Dictation modes and shortcuts: push-to-talk, toggle, verbatim/clean/professional modes, snippets | Planned |
+| 11 | Real-time dictation: streaming audio, partial transcripts, stable insertion | Planned |
+| 12 | UI and settings: full desktop experience, history, model management | Planned |
+| 13 | Privacy and security: defaults, retention, permissions, data deletion | Planned |
+| 14 | Accuracy benchmarks and quality engineering: WER/CER, correction metrics, regression suite | Planned |
+| 15 | Reliability and performance: startup, recovery, sleep/wake, memory, long sessions | Planned |
+| 16 | Installer and release: Windows installer, tray startup, uninstall, diagnostics | Planned |
+| 17 | Advanced features: multi-language, code symbols, formula dictation, user-trained pronunciation | Planned |
+
+## First functional milestone
+
+A small working Windows app that opens a window, selects a microphone, records, stops, transcribes locally, applies basic punctuation/grammar cleanup, displays raw and corrected transcripts, and allows copying. No cloud APIs, no paid services, no mandatory local LLM.
+
+## Current milestone
+
+Phase 0 deliverables: README.md, ROADMAP.md, docs/architecture.md, docs/audio-pipeline.md, docs/transcription-engine.md, docs/correction-engine.md, docs/privacy-model.md, docs/windows-integration.md, docs/model-evaluation.md, docs/personalization.md, docs/performance.md.
+
+## Next milestone
+
+Phase 1: Application foundation — working Python project that starts, loads settings, initializes SQLite, and shuts down cleanly.

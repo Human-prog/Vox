@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+venv/
+.venv/
+env/
+.env
+
+# Project Vox runtime data (kept out of Git by design)
+models/*.bin
+models/*.gguf
+models/*.ggml
+models/*.onnx
+*.wav
+*.mp3
+*.pcm
+recordings/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+*.sublime-project
+
+# Distribution
+dist/
+build/
+*.egg-info/
+*.whl
