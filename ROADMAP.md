@@ -7,7 +7,7 @@ Seventeen phases, executed one at a time. A phase is complete only when its acce
 | 0 | Research and requirements: architecture, audio pipeline, transcription, correction, privacy, Windows integration, model evaluation | Complete |
 | 1 | Application foundation: Python config, dependencies, startup, logging, SQLite, settings, lifecycle | Complete |
 | 2 | Microphone and audio engine: capture, buffers, normalization, resampling, device failure handling | Complete |
-| 3 | Voice activity detection: speech/silence segmentation, Silero VAD | Planned |
+| 3 | Voice activity detection: speech/silence segmentation, Silero VAD | Complete |
 | 4 | Speech recognition engine: backend abstraction, whisper.cpp + faster-whisper, model management | Planned |
 | 5 | Core correction engine: deterministic multi-layer pipeline (disfluency, self-correction, grammar, safety) | Planned |
 | 6 | Advanced AI correction: optional local LLM adapter, structured output, safety comparison | Planned |
@@ -35,6 +35,8 @@ Phase 1 deliverables: core subsystems (config, logging, errors, events, SQLite, 
 
 Phase 2 completed: microphone enumeration (11 devices found, default mic detected), audio capture (start/stop/cancel with in-memory buffer), processing (mono conversion, normalization, resample 16kHz, silence/clipping detection, RMS level), RingBuffer for live meter, all committed to Git. Core architecture verified with import test script.
 
+Phase 3 completed: Silero VAD ONNX integration — 198 frames classified in 0.03 s, 73.2% speech frames, 2 speech segments detected (0.10-2.94 s and 3.30-6.08 s), VAD events fire on speech start, streaming simulation verified. Model downloaded from HuggingFace mirror (1.25 MB, ONNX Runtime CPU).
+
 ## Next milestone
 
-Phase 3 â€” Voice Activity Detection: implement Silero VAD (ONNX runtime already available) and integrate with audio capture for speech/silence segmentation before transcription.
+Phase 4 — Speech Recognition Engine: benchmark faster-whisper (tiny/base/small int8 CPU) vs whisper.cpp GGML on identical audio, select final backend for dictation pipeline.
