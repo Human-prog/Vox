@@ -9,7 +9,7 @@ Seventeen phases, executed one at a time. A phase is complete only when its acce
 | 2 | Microphone and audio engine: capture, buffers, normalization, resampling, device failure handling | Complete |
 | 3 | Voice activity detection: speech/silence segmentation, Silero VAD | Complete |
 | 4 | Speech recognition engine: backend abstraction, faster-whisper CPU int8 + whisper.cpp GGML comparison, model management | Complete |
-| 5 | Core correction engine: deterministic multi-layer pipeline (disfluency, self-correction, grammar, safety) | Planned |
+|| 5 | Core correction engine: deterministic multi-layer pipeline (disfluency, self-correction, grammar, safety) | Complete |
 | 6 | Advanced AI correction: optional local LLM adapter, structured output, safety comparison | Planned |
 | 7 | Personal dictionary and learning: user-controlled vocabulary preferences | Planned |
 | 8 | Context-aware formatting: app detection, opt-in text context, formatting profiles | Planned |
@@ -41,4 +41,4 @@ Phase 4 completed: faster-whisper CPU int8 backend — 1.1 s warm model load, 0.
 
 ## Next milestone
 
-Phase 5 — Core correction engine: deterministic multi-layer pipeline (disfluency detection, self-correction, grammar/punctuation, safety confidence system) with personal dictionary integration.
+Phase 6 — Advanced AI correction: optional local LLM adapter, structured output, safety comparison.
