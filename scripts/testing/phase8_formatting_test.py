@@ -95,9 +95,10 @@ def test_detect_foreground_app() -> None:
     check("DetectedApp has title field", isinstance(app.title, str))
     check("DetectedApp profile is FormattingProfile",
           app.profile is None or isinstance(app.profile, FormattingProfile))
-    check("Default profile used when unknown",
-          app.profile == BUILTIN_PROFILES["default"]
-          or app.category is None)
+    check("Profile is always a built-in profile",
+          app.profile is None or app.profile.name in {p.name for p in BUILTIN_PROFILES.values()})
+    check("Category is valid or None",
+          app.category is None or app.category in ("chat", "dev", "office", "system", "browsers"))
 
 
 def test_formatting_profiles() -> None:
