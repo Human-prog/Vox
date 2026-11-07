@@ -89,10 +89,13 @@ class DisfluencyLayer:
         transcript: str, corrections: list[Correction]
     ) -> str:
         lower = transcript.lower()
-        markers = [
-            (m, transcript.lower().find(m)) for m in FALSE_START_MARKERS
-            if transcript.lower().find(m) >= 0
-        ]
+        # Use word-boundary regex so "er" doesn't match inside "there", etc.
+        markers: list[tuple[str, int]] = []
+        for m in FALSE_START_MARKERS:
+            pattern = re.compile(r"\b" + re.escape(m) + r"\b", re.IGNORECASE)
+            match = pattern.search(lower)
+            if match:
+                markers.append((m, match.start()))
         if not markers:
             return transcript
         # Find the LAST false-start marker; keep text after it.

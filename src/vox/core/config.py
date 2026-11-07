@@ -65,6 +65,54 @@ class CorrectionConfig(BaseModel):
     use_local_ai: bool = Field(False)
 
 
+class AdvancedCorrectionConfig(BaseModel):
+    """Configuration for optional local LLM-based correction enhancement.
+
+    All AI correction is local-first via Ollama on localhost. No cloud APIs.
+    Disabled by default — deterministic Phase 5 pipeline is the baseline.
+    """
+
+    enabled: bool = Field(
+        False, description="Enable optional local LLM correction enhancement"
+    )
+    model: str = Field(
+        "phi4-mini:latest",
+        description="Ollama model for correction (phi4-mini:latest recommended for CPU)",
+    )
+    base_url: str = Field(
+        "http://localhost:11434",
+        description="Ollama API base URL",
+    )
+    timeout_s: float = Field(
+        30.0,
+        description="LLM request timeout in seconds",
+        ge=5.0,
+        le=300.0,
+    )
+    temperature: float = Field(
+        0.1,
+        description="Sampling temperature (0.0 = deterministic)",
+        ge=0.0,
+        le=2.0,
+    )
+    max_tokens: int = Field(
+        512,
+        description="Maximum tokens in LLM response",
+        ge=64,
+        le=4096,
+    )
+    ai_min_confidence: float = Field(
+        0.7,
+        description="Minimum AI confidence to consider using AI output",
+        ge=0.0,
+        le=1.0,
+    )
+    ai_override_low_confidence: bool = Field(
+        True,
+        description="Allow AI to override when deterministic confidence is low",
+    )
+
+
 class PrivacyConfig(BaseModel):
     save_transcripts: bool = Field(False, description="Persist transcript history (opt-in)")
     save_audio: bool = Field(False, description="Persist raw audio recordings (opt-in)")
@@ -82,6 +130,7 @@ class SettingsModel(BaseModel):
     audio: AudioConfig = Field(default_factory=lambda: AudioConfig())
     transcription: TranscriptionConfig = Field(default_factory=lambda: TranscriptionConfig())
     correction: CorrectionConfig = Field(default_factory=lambda: CorrectionConfig())
+    advanced: AdvancedCorrectionConfig = Field(default_factory=lambda: AdvancedCorrectionConfig())
     privacy: PrivacyConfig = Field(default_factory=lambda: PrivacyConfig())
     hotkey: HotkeyConfig = Field(default_factory=lambda: HotkeyConfig())
     version: int = 1
