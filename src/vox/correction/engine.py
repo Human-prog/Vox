@@ -25,6 +25,7 @@ from vox.correction.layers import CorrectionPipeline
 from vox.correction.safety import SafetyChecker
 from vox.core.logging import get_logger
 from vox.personalization.interface import DictionaryEntry, PersonalizationManager
+from vox.personalization.learning import CorrectionPreferences
 
 logger = get_logger("correction")
 
@@ -41,9 +42,11 @@ class CorrectionEngineImpl(CorrectionEngine):
     def __init__(
         self,
         personalization_manager: Optional[PersonalizationManager] = None,
+        preferences: Optional[CorrectionPreferences] = None,
         confidence_threshold: float = 0.5,
     ) -> None:
         self._personalization = personalization_manager
+        self._preferences = preferences or CorrectionPreferences()
         self._pipeline = CorrectionPipeline(confidence_threshold=confidence_threshold)
         self._safety_checker = SafetyChecker()
         self._confidence_threshold = confidence_threshold
@@ -51,6 +54,11 @@ class CorrectionEngineImpl(CorrectionEngine):
     def is_available(self) -> bool:
         """Correction engine is always available — it's deterministic."""
         return True
+
+    def should_auto_apply(self, category: str, confidence: float) -> bool:
+        """Return True if a correction of this category/confidence should
+        be auto-applied without user review, per user preferences."""
+        return self._preferences.should_auto_apply(category, confidence)
 
     def correct(
         self, transcript: str, context: Optional[dict] = None
@@ -110,6 +118,15 @@ class CorrectionEngineImpl(CorrectionEngine):
             )
 
         return result
+
+    @property
+    def preferences(self) -> CorrectionPreferences:
+        """Return the current correction preferences."""
+        return self._preferences
+
+    @preferences.setter
+    def preferences(self, value: CorrectionPreferences) -> None:
+        self._preferences = value
 
 
 # Singleton for convenience.

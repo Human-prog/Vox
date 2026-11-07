@@ -142,7 +142,11 @@ class PersonalizationManagerImpl(PersonalizationManager):
             conn.execute(
                 "INSERT INTO correction_preferences(original, corrected, context, created_at, approved) "
                 "VALUES(?, ?, ?, datetime('now'), 1)",
-                (original.lower(), corrected.lower(), context),
+                (
+                    original.lower(),  # lowercase original for consistent lookup
+                    corrected,          # preserve corrected case (proper nouns, etc.)
+                    context,
+                ),
             )
             conn.commit()
         finally:
