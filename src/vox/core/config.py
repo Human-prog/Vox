@@ -126,6 +126,31 @@ class HotkeyConfig(BaseModel):
     toggle_dictation: str | None = Field(None)
 
 
+class FormattingConfig(BaseModel):
+    """Configuration for context-aware formatting (Phase 8).
+
+    Formatting profiles apply different text transformations depending on
+    which application is focused. All detection is local and opt-in.
+    """
+
+    enabled: bool = Field(
+        False, description="Enable context-aware formatting (opt-in)"
+    )
+    app_detection: bool = Field(
+        False, description="Detect foreground application for profile selection"
+    )
+    default_profile: str = Field(
+        "plain", description="Default formatting profile when no app is detected"
+    )
+    auto_apply_formatting: bool = Field(
+        False, description="Automatically apply detected profile without user review"
+    )
+    wrap_width: int = Field(
+        80, description="Line wrap width for profiles that wrap text",
+        ge=20, le=200,
+    )
+
+
 class SettingsModel(BaseModel):
     audio: AudioConfig = Field(default_factory=lambda: AudioConfig())
     transcription: TranscriptionConfig = Field(default_factory=lambda: TranscriptionConfig())
@@ -133,6 +158,7 @@ class SettingsModel(BaseModel):
     advanced: AdvancedCorrectionConfig = Field(default_factory=lambda: AdvancedCorrectionConfig())
     privacy: PrivacyConfig = Field(default_factory=lambda: PrivacyConfig())
     hotkey: HotkeyConfig = Field(default_factory=lambda: HotkeyConfig())
+    formatting: FormattingConfig = Field(default_factory=lambda: FormattingConfig())
     version: int = 1
 
 
