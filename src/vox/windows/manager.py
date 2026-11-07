@@ -18,6 +18,7 @@ from vox.core.logging import get_logger
 from vox.windows.focus import focus_manager
 from vox.windows.hotkey import (
     GlobalHotkeyManager,
+    PushToTalkMonitor,
     global_hotkey_manager,
     parse_key_combo,
 )
@@ -63,6 +64,7 @@ class WindowsIntegrationManager(WindowsIntegration):
         self._focus = focus_manager
         self._registered_ids: list[int] = []
         self._dictation_callback: Optional[Callable[[], None]] = None
+        self._push_to_talk_monitor: Optional[PushToTalkMonitor] = None
 
         # Apply per-feature overrides only if master enabled
         if self._enabled:
@@ -186,15 +188,6 @@ class WindowsIntegrationManager(WindowsIntegration):
         self._focus.clear()
         logger.info("Windows integration stopped")
 
-    # -- convenience --------------------------------------------------------
-
-    def register_dictation_toggle(self, key_combo: str, callback: Callable[[], None]) -> int:
-        """Register the dictation start/stop hotkey.
-
-        Returns the hotkey id, or -1 if registration failed.
-        """
-        return self.register_hotkey(key_combo, callback)
-
     def capture_focus(self) -> Optional[int]:
         """Capture the foreground window before dictation begins."""
         return self._focus.capture()
@@ -206,6 +199,83 @@ class WindowsIntegrationManager(WindowsIntegration):
     def restore_focus(self) -> bool:
         """Restore focus to the captured window after insertion."""
         return self._focus.restore()
+
+    # -- push-to-talk ---------------------------------------------------------
+
+    def start_push_to_talk(
+        self,
+        key_combo: str,
+        on_start: Callable[[], None],
+        on_stop: Callable[[], None],
+    ) -> None:
+        """Start push-to-talk monitoring for ``key_combo``.
+
+        Holding the key combination starts dictation (via ``on_start``);
+        releasing it stops dictation (via ``on_stop``). Uses ``GetAsyncKeyState``
+        polling rather than RegisterHotKey so both press and release edges are
+        detected — no keylogging, only the registered combo is polled.
+
+        Parameters
+        ----------
+        key_combo : str
+            Key combination like ``"ctrl+shift+v"``.
+        on_start : callable
+            Called when all keys in the combo are pressed (start recording).
+        on_stop : callable
+            Called when any key in the combo is released (stop recording).
+        """
+        if not self._enabled:
+            logger.debug("Windows integration disabled — push-to-talk not started")
+            return
+        if self._push_to_talk_monitor is not None:
+            self.stop_push_to_talk()
+        try:
+            self._push_to_talk_monitor = PushToTalkMonitor(
+                key_combo=key_combo,
+                on_press=on_start,
+                on_release=on_stop,
+            )
+            self._push_to_talk_monitor.start()
+            logger.info("Push-to-talk started for combo=%s", key_combo)
+        except ValueError as exc:
+            logger.error("Invalid push-to-talk combo %s: %s", key_combo, exc)
+            self._push_to_talk_monitor = None
+
+    def stop_push_to_talk(self) -> None:
+        """Stop the push-to-talk monitor if running."""
+        if self._push_to_talk_monitor is not None:
+            self._push_to_talk_monitor.stop()
+            self._push_to_talk_monitor = None
+            logger.info("Push-to-talk stopped")
+
+    @property
+    def push_to_talk_active(self) -> bool:
+        """True if the push-to-talk key is currently held down."""
+        if self._push_to_talk_monitor is None:
+            return False
+        return self._push_to_talk_monitor.is_pressed
+
+    # -- toggle dictation -----------------------------------------------------
+
+    def register_dictation_toggle(self, key_combo: str, callback: Callable[[], None]) -> int:
+        """Register a toggle dictation hotkey.
+
+        Pressing the key combination toggles recording on/off. Distinct from
+        push-to-talk which records only while the key is held.
+
+        Returns the hotkey id, or -1 if registration failed.
+        """
+        return self.register_hotkey(key_combo, callback)
+
+    # -- snippets -------------------------------------------------------------
+
+    def insert_snippet(self, text: str) -> None:
+        """Insert a snippet of text into the currently focused window.
+
+        Verifies focus before inserting, consistent with ``insert_text``.
+        """
+        self.insert_text(text)
+
 
 
 # Singleton instance (disabled by default — opt-in feature).

@@ -16,6 +16,8 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
+from vox.core.config import TranscriptionMode
+from vox.core.logging import get_logger
 from vox.correction.interface import (
     Correction,
     CorrectionEngine,
@@ -23,7 +25,6 @@ from vox.correction.interface import (
 )
 from vox.correction.layers import CorrectionPipeline
 from vox.correction.safety import SafetyChecker
-from vox.core.logging import get_logger
 from vox.personalization.interface import DictionaryEntry, PersonalizationManager
 from vox.personalization.learning import CorrectionPreferences
 
@@ -44,12 +45,16 @@ class CorrectionEngineImpl(CorrectionEngine):
         personalization_manager: Optional[PersonalizationManager] = None,
         preferences: Optional[CorrectionPreferences] = None,
         confidence_threshold: float = 0.5,
+        mode: TranscriptionMode = TranscriptionMode.CLEAN,
     ) -> None:
         self._personalization = personalization_manager
         self._preferences = preferences or CorrectionPreferences()
-        self._pipeline = CorrectionPipeline(confidence_threshold=confidence_threshold)
+        self._pipeline = CorrectionPipeline(
+            confidence_threshold=confidence_threshold, mode=mode
+        )
         self._safety_checker = SafetyChecker()
         self._confidence_threshold = confidence_threshold
+        self._mode = mode
 
     def is_available(self) -> bool:
         """Correction engine is always available — it's deterministic."""
@@ -61,7 +66,8 @@ class CorrectionEngineImpl(CorrectionEngine):
         return self._preferences.should_auto_apply(category, confidence)
 
     def correct(
-        self, transcript: str, context: Optional[dict] = None
+        self, transcript: str, context: Optional[dict] = None,
+        mode: Optional[TranscriptionMode] = None,
     ) -> CorrectionResult:
         """Run all correction layers on ``transcript``.
 
@@ -79,6 +85,8 @@ class CorrectionEngineImpl(CorrectionEngine):
         CorrectionResult
             Corrected text plus audit trail of all changes.
         """
+        effective_mode = mode if mode is not None else self._mode
+
         if not transcript or not transcript.strip():
             return CorrectionResult(
                 original=transcript,
@@ -105,8 +113,8 @@ class CorrectionEngineImpl(CorrectionEngine):
             except Exception as exc:
                 logger.warning("Personalization lookup failed: %s", exc)
 
-        # Run the deterministic pipeline.
-        result = self._pipeline.run(transcript, personal_lookup)
+        # Run the deterministic pipeline with the effective mode.
+        result = self._pipeline.run(transcript, personal_lookup, mode=effective_mode)
 
         # Safety check on the corrected output.
         safety = self._safety_checker.check(result.corrected)

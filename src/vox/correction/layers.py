@@ -25,6 +25,11 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 from vox.correction.interface import Correction, CorrectionResult
+from vox.core.config import TranscriptionMode
+from vox.core.logging import get_logger
+
+
+logger = get_logger("correction.layers")
 
 
 # Common spoken filler words / disfluencies (case-insensitive matching).
@@ -215,24 +220,55 @@ def _word_end_char(text: str, word: str) -> int:
 
 @dataclass
 class CorrectionPipeline:
-    """Orchestrates correction layers in deterministic order."""
+    """Orchestrates correction layers in deterministic order.
+
+    The ``mode`` field controls how aggressively corrections are applied:
+    - ``TranscriptionMode.VERBATIM``: no corrections — return raw transcript.
+    - ``TranscriptionMode.CLEAN``: run all deterministic layers (default).
+    - ``TranscriptionMode.PROFESSIONAL``: run all layers, full pipeline.
+    """
 
     disfluency: DisfluencyLayer = field(default_factory=DisfluencyLayer)
     repetition: RepetitionLayer = field(default_factory=RepetitionLayer)
     grammar: GrammarPunctuationLayer = field(default_factory=GrammarPunctuationLayer)
     confidence_threshold: float = 0.5
+    mode: TranscriptionMode = TranscriptionMode.CLEAN
 
     def run(
         self,
         transcript: str,
         personal_spelling: Optional[Callable[[str], Optional[str]]] = None,
+        mode: Optional[TranscriptionMode] = None,
     ) -> CorrectionResult:
-        """Run all correction layers in order, producing final result.
+        """Run correction layers in order, producing final result.
 
-        Personal spelling overrides are applied via ``personal_spelling``,
-        a callable that maps a spoken term to a preferred spelling. Returns
-        CorrectionResult with corrected text and audit trail.
+        Parameters
+        ----------
+        transcript : str
+            Raw text from the ASR backend.
+        personal_spelling : callable | None
+            Optional callable mapping spoken terms to preferred spellings.
+        mode : TranscriptionMode | None
+            Override the pipeline's default mode for this call.
+            ``VERBATIM`` skips all correction layers entirely.
+
+        Returns
+        -------
+        CorrectionResult
+            Corrected text plus audit trail of all changes.
         """
+        effective_mode = mode if mode is not None else self.mode
+
+        # VERBATIM mode: no corrections whatsoever — return raw ASR output.
+        if effective_mode == TranscriptionMode.VERBATIM:
+            logger.debug("Verbatim mode: skipping all correction layers")
+            return CorrectionResult(
+                original=transcript,
+                corrected=transcript,
+                corrections=[],
+                overall_confidence=1.0,
+            )
+
         current = transcript
         all_corrections: list[Correction] = []
 

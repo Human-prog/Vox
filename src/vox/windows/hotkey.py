@@ -406,3 +406,138 @@ class GlobalHotkeyManager:
 
 # Singleton instance (disabled by default — opt-in feature).
 global_hotkey_manager = GlobalHotkeyManager(enabled=False)
+
+
+# ============================================================================
+# Push-to-talk monitor
+# ============================================================================
+
+# GetAsyncKeyState: high bit (0x8000) set means key is currently down.
+_KEY_DOWN_MASK = 0x8000
+
+
+def _vk_for_combo(combo: str) -> list[int]:
+    """Return the list of virtual key codes for a key combo.
+
+    For ``\"ctrl+shift+v"`` this returns ``[VK_CONTROL, VK_SHIFT, VK_V]``.
+    Modifiers map to their VK codes; single letters/digits use ASCII.
+    """
+    parts = [p.strip().lower() for p in combo.split("+") if p.strip()]
+    if not parts:
+        raise ValueError(f"Empty key combo: {combo!r}")
+
+    vks: list[int] = []
+    for part in parts:
+        if part in MODIFIER_NAMES:
+            # Map modifier names to their VK codes
+            mod_to_vk = {
+                "ctrl": 0x11,   # VK_CONTROL
+                "control": 0x11,
+                "shift": 0x10,  # VK_SHIFT
+                "alt": 0x12,    # VK_MENU
+                "win": 0x5B,    # VK_LWIN
+                "windows": 0x5B,
+            }
+            vks.append(mod_to_vk[part])
+        else:
+            if len(part) == 1 and part.isalnum():
+                vks.append(ord(part.upper()))
+            elif part in KEY_NAME_TO_VK:
+                vks.append(KEY_NAME_TO_VK[part])
+            else:
+                raise ValueError(f"Unknown key: {part!r} in combo {combo!r}")
+    return vks
+
+
+class PushToTalkMonitor:
+    """Polls ``GetAsyncKeyState`` to detect push-to-talk key press/release.
+
+    Unlike ``RegisterHotKey`` (press only), this monitor detects both key-down
+    and key-up edges so that holding the push-to-talk key records continuously
+    and releasing it stops recording.
+
+    Parameters
+    ----------
+    key_combo : str
+        Key combination like ``\"ctrl+shift+v"``.
+    on_press : callable
+        Called when all keys in the combo are first pressed (edge).
+    on_release : callable
+        Called when any key in the combo is released (edge).
+    poll_interval_s : float
+        Seconds between key-state polls (default 0.05 = 50 ms).
+    """
+
+    def __init__(
+        self,
+        key_combo: str,
+        on_press: Callable[[], None],
+        on_release: Callable[[], None],
+        poll_interval_s: float = 0.05,
+    ) -> None:
+        try:
+            self._vks = _vk_for_combo(key_combo)
+        except ValueError as exc:
+            raise ValueError(f"Invalid push-to-talk combo {key_combo!r}: {exc}") from exc
+        self._on_press = on_press
+        self._on_release = on_release
+        self._poll_interval_s = poll_interval_s
+        self._running = False
+        self._thread: Optional[threading.Thread] = None
+        self._stop_event = threading.Event()
+        self._pressed = False
+        self._lock = threading.Lock()
+
+    @property
+    def is_pressed(self) -> bool:
+        with self._lock:
+            return self._pressed
+
+    def start(self) -> None:
+        """Begin polling key state in a background thread."""
+        if self._running:
+            return
+        self._stop_event.clear()
+        self._running = True
+        self._thread = threading.Thread(
+            target=self._poll_loop, name="vox-push-to-talk", daemon=True
+        )
+        self._thread.start()
+        logger.debug("Push-to-talk monitor started for vks=%s", self._vks)
+
+    def stop(self) -> None:
+        """Stop the polling thread."""
+        if not self._running:
+            return
+        self._running = False
+        self._stop_event.set()
+        if self._thread is not None:
+            self._thread.join(timeout=2.0)
+        self._thread = None
+        with self._lock:
+            self._pressed = False
+        logger.debug("Push-to-talk monitor stopped")
+
+    def _poll_loop(self) -> None:
+        while self._running and not self._stop_event.is_set():
+            # All keys must be held down for push-to-talk to be active.
+            all_down = all(
+                bool(user32.GetAsyncKeyState(vk) & _KEY_DOWN_MASK) for vk in self._vks
+            )
+            with self._lock:
+                was_pressed = self._pressed
+            if all_down and not was_pressed:
+                with self._lock:
+                    self._pressed = True
+                try:
+                    self._on_press()
+                except Exception as exc:
+                    logger.error("Push-to-talk on_press callback raised: %s", exc)
+            elif not all_down and was_pressed:
+                with self._lock:
+                    self._pressed = False
+                try:
+                    self._on_release()
+                except Exception as exc:
+                    logger.error("Push-to-talk on_release callback raised: %s", exc)
+            self._stop_event.wait(self._poll_interval_s)

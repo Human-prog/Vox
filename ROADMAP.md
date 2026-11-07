@@ -14,7 +14,7 @@ Seventeen phases, executed one at a time. A phase is complete only when its acce
 | 7 | Personal dictionary and learning: user-controlled vocabulary preferences | Complete |
 | 8 | Context-aware formatting: app detection, opt-in text context, formatting profiles | Complete |
 | 9 | Windows integration: global hotkey, floating indicator, text insertion, focus preservation | Complete |
-| 10 | Dictation modes and shortcuts: push-to-talk, toggle, verbatim/clean/professional modes, snippets | Planned |
+| 10 | Dictation modes and shortcuts: push-to-talk, toggle, verbatim/clean/professional modes, snippets | Complete |
 | 11 | Real-time dictation: streaming audio, partial transcripts, stable insertion | Planned |
 | 12 | UI and settings: full desktop experience, history, model management | Planned |
 | 13 | Privacy and security: defaults, retention, permissions, data deletion | Planned |
@@ -41,4 +41,4 @@ Phase 4 completed: faster-whisper CPU int8 backend — 1.1 s warm model load, 0.
 
 ## Next milestone
 
-Phase 10 — Dictation modes and shortcuts: push-to-talk, toggle, verbatim/clean/professional modes, snippets.
+Phase 11 — Real-time dictation: streaming audio, partial transcripts, stable insertion.

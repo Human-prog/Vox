@@ -7,6 +7,7 @@ portable. No cloud paths or telemetry endpoints are configured.
 
 from __future__ import annotations
 
+from enum import Enum
 from pathlib import Path
 
 from pydantic import BaseModel, Field
@@ -46,6 +47,19 @@ class AudioConfig(BaseModel):
     vad_aggressiveness: int = Field(2, ge=0, le=3)
 
 
+class TranscriptionMode(str, Enum):
+    """Transcription/dictation mode — controls how aggressively correction is applied.
+
+    VERBATIM: raw ASR output, no corrections applied.
+    CLEAN: standard deterministic corrections (disfluency, grammar).
+    PROFESSIONAL: full deterministic pipeline (all layers + personal dictionary).
+    """
+
+    VERBATIM = "verbatim"
+    CLEAN = "clean"
+    PROFESSIONAL = "professional"
+
+
 class TranscriptionConfig(BaseModel):
     backend: str = Field("faster-whisper", description="ASR backend identifier")
     model: str = Field("tiny", description="Model name/size")
@@ -53,6 +67,10 @@ class TranscriptionConfig(BaseModel):
     device: str = Field("cpu", description="Inference device (cpu/cuda/auto)")
     language: str | None = Field(None, description="Force language; None = auto-detect")
     vad_filter: bool = Field(True, description="Apply voice activity filter during transcription")
+    mode: TranscriptionMode = Field(
+        TranscriptionMode.CLEAN,
+        description="Dictation mode: verbatim / clean / professional",
+    )
 
 
 class CorrectionConfig(BaseModel):
