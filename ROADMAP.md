@@ -20,7 +20,7 @@ Seventeen phases, executed one at a time. A phase is complete only when its acce
 | 13 | Privacy and security: defaults, retention, permissions, data deletion | Planned |
 | 14 | Accuracy benchmarks and quality engineering: WER/CER, correction metrics, regression suite | Planned |
 | 15 | Reliability and performance: startup, recovery, sleep/wake, memory, long sessions | Planned |
-| 16 | Installer and release: Windows installer, tray startup, uninstall, diagnostics | Planned |
+| 16 | Installer and release: Windows installer (Rust), tray startup, uninstall, diagnostics | Complete (Rust installer built) |
 | 17 | Advanced features: multi-language, code symbols, formula dictation, user-trained pronunciation | Planned |
 
 ## First functional milestone
@@ -42,3 +42,11 @@ Phase 4 completed: faster-whisper CPU int8 backend — 1.1 s warm model load, 0.
 ## Next milestone
 
 Phase 11 — Real-time dictation: streaming audio, partial transcripts, stable insertion.
+
+## Rust components (built ahead of roadmap)
+
+| Component | Description | Status |
+|-----------|-------------|--------|
+| `vox_debug_logger.dll` | Low-level debug logging library with C ABI, callable from Python via ctypes. Rotating file logs, thread-safe, no external crate dependencies. | Built |
+| `vox-setup.exe` | Windows installer: file copying, desktop/Start Menu shortcuts, `vox.bat` launcher, Add/Remove Programs registration, uninstall mode. | Built |
+

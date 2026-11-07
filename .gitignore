@@ -35,3 +35,8 @@ dist/
 build/
 *.egg-info/
 *.whl
+
+# Rust build artifacts
+native/*/target/
+installer/*/target/
+**/Cargo.lock

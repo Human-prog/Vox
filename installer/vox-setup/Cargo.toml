@@ -1,0 +1,19 @@
+[package]
+name = "vox-setup"
+version = "0.1.0"
+description = "Project Vox Windows installer"
+edition = "2021"
+license = "Proprietary - original work"
+
+[[bin]]
+name = "vox-setup"
+
+[workspace]
+
+[dependencies]
+# No external dependencies — uses only std + PowerShell via std::process::Command
+# for shortcuts and registry operations.
+
+[profile.release]
+opt-level = 2
+panic = "abort"

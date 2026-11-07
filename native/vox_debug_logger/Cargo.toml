@@ -1,0 +1,16 @@
+[package]
+name = "vox-debug-logger"
+version = "0.1.0"
+description = "Low-level debug logging library for Project Vox (C ABI callable from Python)"
+edition = "2021"
+license = "Proprietary - original work"
+
+[workspace]
+
+[lib]
+name = "vox_debug_logger"
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = 2
+panic = "abort"
