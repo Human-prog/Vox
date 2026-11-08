@@ -15,13 +15,13 @@ Seventeen phases, executed one at a time. A phase is complete only when its acce
 | 8 | Context-aware formatting: app detection, opt-in text context, formatting profiles | Complete |
 | 9 | Windows integration: global hotkey, floating indicator, text insertion, focus preservation | Complete |
 | 10 | Dictation modes and shortcuts: push-to-talk, toggle, verbatim/clean/professional modes, snippets | Complete |
-| 11 | Real-time dictation: streaming audio, partial transcripts, stable insertion | In Progress (Phase 11 streaming dictation engine built) |
-| 12 | UI and settings: full desktop experience, history, model management | Planned |
-| 13 | Privacy and security: defaults, retention, permissions, data deletion | Planned |
-| 14 | Accuracy benchmarks and quality engineering: WER/CER, correction metrics, regression suite | Planned |
-| 15 | Reliability and performance: startup, recovery, sleep/wake, memory, long sessions | Planned |
-| 16 | Installer and release: Windows installer (Rust), tray startup, uninstall, diagnostics | Complete (Rust installer built) |
-| 17 | Advanced features: multi-language, code symbols, formula dictation, user-trained pronunciation | Planned |
+| 11 | Real-time dictation: streaming audio, partial transcripts, stable insertion | Complete ||
+| 12 | UI and settings: full desktop experience, history, model management | Complete ||
+| 13 | Privacy and security: defaults, retention, permissions, data deletion | Complete ||
+| 14 | Accuracy benchmarks and quality engineering: WER/CER, correction metrics, regression suite | Complete ||
+| 15 | Reliability and performance: startup, recovery, sleep/wake, memory, long sessions | Complete ||
+| 16 | Installer and release: Windows installer (Rust), tray startup, uninstall, diagnostics | Complete (Rust installer built) ||
+| 17 | Advanced features: multi-language, code symbols, formula dictation, user-trained pronunciation | Planned ||
 
 ## First functional milestone
 
@@ -41,7 +41,7 @@ Phase 4 completed: faster-whisper CPU int8 backend — 1.1 s warm model load, 0.
 
 ## Next milestone
 
-Phase 11 — Real-time dictation: streaming audio, partial transcripts, stable insertion.
+Phase 17 — Advanced features: multi-language, code symbols, formula dictation, user-trained pronunciation.
 
 ## Rust components (built ahead of roadmap)
 
