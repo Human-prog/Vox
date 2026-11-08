@@ -22,6 +22,8 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QToolBar,
     QStatusBar,
+    QListWidget,
+    QCheckBox,
 )
 from PySide6.QtCore import Qt, Slot
 
@@ -31,7 +33,9 @@ if __package__ in (None, ""):
 
 from vox.core.debug_logging import debug_logger  # noqa: E402
 from vox.personalization.interface import DictionaryEntry  # noqa: E402
+from vox.personalization.manager import PersonalizationManagerImpl  # noqa: E402
 from vox.core.config import TranscriptionMode  # noqa: E402
+from vox.settings.manager import load_settings, save_settings  # noqa: E402
 
 
 class DictationWindow(QMainWindow):
@@ -63,6 +67,7 @@ class DictationWindow(QMainWindow):
         self.manager = manager or _DM(enabled=False)
         self.settings = settings
         self.debug_logger = debug_logger
+        self.personalization = PersonalizationManagerImpl()
 
         # UI layout
         central_widget = QWidget()
@@ -108,9 +113,9 @@ class DictationWindow(QMainWindow):
         bottom_layout = QHBoxLayout()
 
         # Mode selector (already in toolbar, but also here for convenience)
-        mode_label = QLabel("Mode: Clean")
-        mode_label.setStyleSheet("font-weight: bold")
-        bottom_layout.addWidget(mode_label)
+        self.mode_label = QLabel("Mode: Clean")
+        self.mode_label.setStyleSheet("font-weight: bold")
+        bottom_layout.addWidget(self.mode_label)
 
         # Start/Stop buttons (already in toolbar)
         bottom_layout.addStretch()
@@ -122,6 +127,12 @@ class DictationWindow(QMainWindow):
         self.personal_terms_edit = QLineEdit()
         self.personal_terms_edit.setPlaceholderText("e.g., 'gmail'")
         personalization_layout.addWidget(self.personal_terms_edit)
+
+        # Terms list display
+        self.terms_list = QListWidget()
+        self.terms_list.setMaximumHeight(100)
+        self._refresh_terms_list()
+        personalization_layout.addWidget(self.terms_list)
 
         term_buttons = QHBoxLayout()
         add_btn = QPushButton("Add Term")
@@ -136,10 +147,56 @@ class DictationWindow(QMainWindow):
         bottom_layout.addWidget(personalization_group)
 
         # Settings section
-        settings_group = QGroupBox("Debug Log")
+        settings_group = QGroupBox("Settings")
         settings_layout = QVBoxLayout(settings_group)
-        settings_layout.addWidget(QLabel("See console for debug output"))
-        settings_layout.addStretch()
+
+        # Mode setting
+        mode_row = QHBoxLayout()
+        mode_row.addWidget(QLabel("Correction mode:"))
+        self.settings_mode_combo = QComboBox()
+        self.settings_mode_combo.addItems(["Verbatim", "Clean", "Professional"])
+        self.settings_mode_combo.setCurrentText(
+            self.settings.transcription.mode.value if self.settings else "Clean"
+        )
+        self.settings_mode_combo.currentTextChanged.connect(self._on_settings_mode_changed)
+        mode_row.addWidget(self.settings_mode_combo)
+        settings_layout.addLayout(mode_row)
+
+        # Hotkey setting
+        hotkey_row = QHBoxLayout()
+        hotkey_row.addWidget(QLabel("Hotkey:"))
+        self.settings_hotkey_edit = QLineEdit()
+        self.settings_hotkey_edit.setPlaceholderText("e.g., ctrl+shift+v")
+        self.settings_hotkey_edit.setText(
+            self.settings.hotkey.push_to_talk if self.settings else "ctrl+shift+v"
+        )
+        hotkey_row.addWidget(self.settings_hotkey_edit)
+        settings_layout.addLayout(hotkey_row)
+
+        # Opt-in toggles (from SettingsModel)
+        toggle_row = QHBoxLayout()
+        self.correction_cb = QCheckBox("Correction enabled")
+        self.correction_cb.setChecked(
+            self.settings.correction.enabled if self.settings else True
+        )
+        self.app_detection_cb = QCheckBox("App detection")
+        self.app_detection_cb.setChecked(
+            self.settings.privacy.app_detection if self.settings else False
+        )
+        self.local_ai_cb = QCheckBox("Local AI (Ollama)")
+        self.local_ai_cb.setChecked(
+            self.settings.correction.use_local_ai if self.settings else False
+        )
+        toggle_row.addWidget(self.correction_cb)
+        toggle_row.addWidget(self.app_detection_cb)
+        toggle_row.addWidget(self.local_ai_cb)
+        settings_layout.addLayout(toggle_row)
+
+        # Save button
+        save_btn = QPushButton("Save Settings")
+        save_btn.clicked.connect(self.save_settings)
+        settings_layout.addWidget(save_btn)
+
         bottom_layout.addWidget(settings_group)
 
         main_layout.addLayout(bottom_layout)
@@ -220,6 +277,7 @@ class DictationWindow(QMainWindow):
         )
         self.personalization.add_term(entry)
         self.personal_terms_edit.clear()
+        self._refresh_terms_list()
         self.debug_logger.info(f"Added term: {term}", "info")
         self.status_bar.showMessage(f"Added term: {term}")
 
@@ -227,8 +285,56 @@ class DictationWindow(QMainWindow):
     def clear_personal_terms(self):
         """Clear the personal dictionary."""
         self.personalization.clear_all()
+        self._refresh_terms_list()
         self.debug_logger.info("Cleared personal dictionary", "info")
         self.status_bar.showMessage("Personal dictionary cleared")
+
+    def _refresh_terms_list(self):
+        """Refresh the terms list widget from the personal dictionary."""
+        self.terms_list.clear()
+        try:
+            terms = self.personalization.list_terms()
+            for entry in terms:
+                self.terms_list.addItem(f"{entry.term} → {entry.preferred_spelling}")
+        except Exception as exc:  # pragma: no cover - defensive
+            self.debug_logger.warn(f"Failed to refresh terms list: {exc}", "warning")
+
+    def _on_settings_mode_changed(self, mode_text: str):
+        """Handle settings mode combo change."""
+        mode_map = {
+            "Verbatim": TranscriptionMode.VERBATIM,
+            "Clean": TranscriptionMode.CLEAN,
+            "Professional": TranscriptionMode.PROFESSIONAL,
+        }
+        self.manager.mode = mode_map[mode_text]
+        self.mode_label.setText(f"Mode: {mode_text}")
+        self.debug_logger.info(f"Settings mode set to {mode_text}", "info")
+
+    def save_settings(self):
+        """Save settings from the UI to the settings model and persist."""
+        if self.settings is None:
+            return
+        # Update transcription mode
+        mode_map = {
+            "Verbatim": TranscriptionMode.VERBATIM,
+            "Clean": TranscriptionMode.CLEAN,
+            "Professional": TranscriptionMode.PROFESSIONAL,
+        }
+        self.settings.transcription.mode = mode_map[self.settings_mode_combo.currentText()]
+        # Update hotkey
+        self.settings.hotkey.push_to_talk = self.settings_hotkey_edit.text().strip() or "ctrl+shift+v"
+        # Update opt-in toggles
+        self.settings.correction.enabled = self.correction_cb.isChecked()
+        self.settings.privacy.app_detection = self.app_detection_cb.isChecked()
+        self.settings.correction.use_local_ai = self.local_ai_cb.isChecked()
+        # Persist
+        try:
+            save_settings(self.settings)
+            self.debug_logger.info("Settings saved", "info")
+            self.status_bar.showMessage("Settings saved")
+        except Exception as exc:
+            self.debug_logger.error(f"Failed to save settings: {exc}", "error")
+            self.status_bar.showMessage(f"Settings save failed: {exc}")
 
     def _on_partial(self, raw_text: str):
         """Handle partial transcript from engine."""

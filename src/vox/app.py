@@ -103,6 +103,11 @@ class VoxApp:
         # 8. Show window
         self._window.show()
 
+        # 9. Set overlay to ready state
+        self._overlay.show_state(
+            OverlayState(ready=True, message="Ready")
+        )
+
     def run(self) -> int:
         """Run the Qt application event loop."""
         if self._qt_app is None:
@@ -170,8 +175,16 @@ class VoxApp:
         """Toggle dictation on/off via global hotkey."""
         if self._manager.is_running:
             self._manager.stop()
+            if self._overlay is not None:
+                self._overlay.show_state(
+                    OverlayState(ready=True, message="Ready")
+                )
         else:
             self._manager.start()
+            if self._overlay is not None:
+                self._overlay.show_state(
+                    OverlayState(recording=True, message="Recording")
+                )
 
     # -- system tray --------------------------------------------------------
 
