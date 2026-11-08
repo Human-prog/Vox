@@ -29,24 +29,39 @@ from PySide6.QtCore import Qt, Slot
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from vox.dictation.manager import DictationManager, dictation_manager  # noqa: E402
 from vox.core.debug_logging import debug_logger  # noqa: E402
-from vox.personalization.manager import PersonalizationManagerImpl  # noqa: E402
 from vox.personalization.interface import DictionaryEntry  # noqa: E402
 from vox.core.config import TranscriptionMode  # noqa: E402
 
 
 class DictationWindow(QMainWindow):
-    """Main window for the real-time dictation app."""
+    """Main window for the real-time dictation app.
 
-    def __init__(self, parent=None):
+    Parameters
+    ----------
+    manager : DictationManager | None
+        The dictation manager backend. If not provided, a new one is created.
+    settings : SettingsModel | None
+        Application settings. Provides default mode and UI preferences.
+    parent : QWidget | None
+        Parent widget.
+    """
+
+    def __init__(
+        self,
+        manager: "DictationManager | None" = None,
+        settings: "SettingsModel | None" = None,
+        parent=None,
+    ):
         super().__init__(parent)
         self.setWindowTitle("Project Vox — Real-Time Dictation")
-        self.resize(800, 600)
+        self.resize(900, 700)
 
-        # Core components
-        self.manager = DictationManager(enabled=False)
-        self.personalization = PersonalizationManagerImpl()
+        # Core components (dependency injection)
+        from vox.dictation.manager import DictationManager as _DM
+
+        self.manager = manager or _DM(enabled=False)
+        self.settings = settings
         self.debug_logger = debug_logger
 
         # UI layout
@@ -217,19 +232,30 @@ class DictationWindow(QMainWindow):
 
     def _on_partial(self, raw_text: str):
         """Handle partial transcript from engine."""
-        self.transcript_text.setPlainText(raw_text)
+        self.update_partial(raw_text)
         self.debug_logger.debug(f"Partial: {raw_text}", "debug")
 
     def _on_final(self, raw_text: str, corrected_text: str):
         """Handle final transcript from engine."""
-        display = f"{raw_text}\n→ {corrected_text}\n---\n"
-        current = self.transcript_text.toPlainText()
-        self.transcript_text.setPlainText(current + display)
+        self.update_final(raw_text, corrected_text)
         self.debug_logger.info(
             f"Final: raw='{raw_text}' corrected='{corrected_text}'",
             "info",
         )
         self.status_bar.showMessage("Segment finalized")
+
+    # -- Public update methods (called by VoxApp callbacks) ----------------
+
+    def update_partial(self, raw_text: str) -> None:
+        """Update the transcript display with a partial result."""
+        self.transcript_text.setPlainText(raw_text)
+
+    def update_final(self, raw_text: str, corrected_text: str) -> None:
+        """Update the transcript display with a final result."""
+        display = f"{raw_text}\n→ {corrected_text}\n---\n"
+        current = self.transcript_text.toPlainText()
+        self.transcript_text.setPlainText(current + display)
+
 
 
 if __name__ == "__main__":
