@@ -159,10 +159,12 @@ class StableTextInserter:
             return
         with self._lock:
             current = self._inserted_text
-            self._inserted_text = ""
             self._segment_active = False
-        if current:
-            self._do_insert("", replace=True)  # backspace everything
+            if current:
+                # Backspace everything while self._inserted_text still holds
+                # the old text — _do_insert reads it to compute backspace count.
+                self._do_insert("", replace=True)
+            self._inserted_text = ""
         logger.debug("Insertion segment cancelled")
 
     # -- internals ----------------------------------------------------------
