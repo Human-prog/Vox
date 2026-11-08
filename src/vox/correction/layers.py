@@ -128,12 +128,18 @@ class RepetitionLayer:
         removed: list[tuple[int, int, str]] = []  # (start_char, end_char, corrected)
         i = 0
         while i < len(words):
+            # Keep the first occurrence, remove subsequent consecutive duplicates.
             if i + 1 < len(words) and words[i].lower() == words[i + 1].lower():
-                # Mark removal of the duplicate word.
-                start_char = _word_start_char(transcript, words[i])
-                end_char = _word_end_char(transcript, words[i])
-                removed.append((start_char, end_char, words[i]))
-                i += 2
+                # Keep the first occurrence.
+                result_words.append(words[i])
+                # Mark removal of duplicate words (skip the first).
+                j = i + 1
+                while j < len(words) and words[j].lower() == words[i].lower():
+                    start_char = _word_start_char(transcript, words[j])
+                    end_char = _word_end_char(transcript, words[j])
+                    removed.append((start_char, end_char, words[j]))
+                    j += 1
+                i = j
             else:
                 result_words.append(words[i])
                 i += 1
@@ -175,6 +181,9 @@ class GrammarPunctuationLayer:
         original = transcript
         result = transcript
         corrections: list[Correction] = []
+
+        # Add missing space after sentence-ending periods (e.g., "world.ok" → "world. ok").
+        result = re.sub(r"\.(?=[^\s.])", ". ", result)
 
         # Capitalize first character of sentences that follow periods.
         # Simple heuristic: split on periods and capitalize starts.
@@ -286,13 +295,12 @@ class CorrectionPipeline:
 
         # Layer 4: Personal dictionary (optional override)
         if personal_spelling is not None:
-            # Build a mapping from current text (simple word-level substitution).
             corrected_text = ""
             for word in current.split():
                 word_lower = word.lower()
                 override = personal_spelling(word_lower)
                 if override:
-                    corrected_text += (override if corrected_text else word).lstrip() + " "
+                    corrected_text += override + " "
                 else:
                     corrected_text += word + " "
             current = corrected_text.strip()

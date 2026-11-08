@@ -21,6 +21,7 @@ from .streaming import (
     PartialTranscript,
     FinalTranscript,
 )
+from .ui.dictation_window import DictationWindow
 
 __all__ = [
     "DictationManager",
@@ -29,4 +30,5 @@ __all__ = [
     "StreamingDictationEngine",
     "PartialTranscript",
     "FinalTranscript",
+    "DictationWindow",
 ]
