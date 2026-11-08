@@ -36,6 +36,7 @@ from vox.personalization.interface import DictionaryEntry  # noqa: E402
 from vox.personalization.manager import PersonalizationManagerImpl  # noqa: E402
 from vox.core.config import TranscriptionMode  # noqa: E402
 from vox.settings.manager import load_settings, save_settings  # noqa: E402
+from vox.privacy.manager import privacy_manager  # noqa: E402
 
 
 class DictationWindow(QMainWindow):
@@ -197,7 +198,32 @@ class DictationWindow(QMainWindow):
         save_btn.clicked.connect(self.save_settings)
         settings_layout.addWidget(save_btn)
 
-        bottom_layout.addWidget(settings_group)
+        # Privacy section
+        privacy_group = QGroupBox("Privacy & Data")
+        privacy_layout = QVBoxLayout(privacy_group)
+
+        self.privacy_info_label = QLabel()
+        self.privacy_info_label.setWordWrap(True)
+        self._refresh_privacy_info()
+        privacy_layout.addWidget(self.privacy_info_label)
+
+        delete_btn = QPushButton("Delete All My Data")
+        delete_btn.setStyleSheet(
+            "QPushButton { color: #cc0000; font-weight: bold; }"
+        )
+        delete_btn.setToolTip(
+            "Irreversibly delete all stored settings, personal dictionary, "
+            "correction history, and logs. Nothing is uploaded — data is simply "
+            "removed from this machine."
+        )
+        delete_btn.clicked.connect(self.delete_all_data)
+        privacy_layout.addWidget(delete_btn)
+
+        retain_btn = QPushButton("Enforce Retention Policies")
+        retain_btn.clicked.connect(self.enforce_retention)
+        privacy_layout.addWidget(retain_btn)
+
+        bottom_layout.addWidget(privacy_group)
 
         main_layout.addLayout(bottom_layout)
 
@@ -335,6 +361,66 @@ class DictationWindow(QMainWindow):
         except Exception as exc:
             self.debug_logger.error(f"Failed to save settings: {exc}", "error")
             self.status_bar.showMessage(f"Settings save failed: {exc}")
+
+    def _refresh_privacy_info(self):
+        """Refresh the privacy info label with current data inventory."""
+        inventory = privacy_manager.get_data_inventory()
+        lines = []
+        for entry in inventory.entries:
+            size_str = f" ({entry.size_bytes} bytes)" if entry.size_bytes is not None else ""
+            count_str = f" — {entry.record_count} records" if entry.record_count is not None else ""
+            status = "exists" if entry.exists else "not present"
+            lines.append(f"• {entry.location}: {entry.description} [{status}{size_str}{count_str}]")
+        defaults = privacy_manager.verify_defaults()
+        all_private = all(defaults.values())
+        lines.append("")
+        lines.append(f"Privacy defaults: {'ALL PRIVACY-SAFE' if all_private else 'SOME DEFAULTS NOT PRIVACY-SAFE'}")
+        self.privacy_info_label.setText("\n".join(lines))
+
+    def delete_all_data(self):
+        """Delete all personal data stored by Project Vox."""
+        from PySide6.QtWidgets import QMessageBox
+
+        reply = QMessageBox.question(
+            self,
+            "Delete All Data?",
+            "This will irreversibly delete all stored settings, personal "
+            "dictionary terms, correction history, and log files from this "
+            "machine. Nothing is uploaded — data is simply removed locally. "
+            "This cannot be undone. Continue?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            self.status_bar.showMessage("Data deletion cancelled")
+            return
+
+        results = privacy_manager.delete_all_data()
+        failed = [k for k, v in results.items() if not v]
+        if failed:
+            self.debug_logger.warn(
+                f"Partial data deletion: failed for {failed}", "warn"
+            )
+            self.status_bar.showMessage(f"Data deletion partially failed: {', '.join(failed)}")
+        else:
+            self.debug_logger.info("All personal data deleted (privacy: user-requested)", "info")
+            self.status_bar.showMessage("All personal data deleted")
+        self._refresh_privacy_info()
+        self._refresh_terms_list()
+
+    def enforce_retention(self):
+        """Enforce retention policies on stored data."""
+        removed = privacy_manager.enforce_retention()
+        total = removed["log_files"] + removed["correction_records"]
+        self.debug_logger.info(
+            f"Retention enforced: removed {removed['log_files']} log files, "
+            f"{removed['correction_records']} correction records",
+            "info",
+        )
+        self.status_bar.showMessage(
+            f"Retention enforced: removed {total} items"
+        )
+        self._refresh_privacy_info()
 
     def _on_partial(self, raw_text: str):
         """Handle partial transcript from engine."""
