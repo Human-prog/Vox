@@ -21,6 +21,7 @@ from PySide6.QtWidgets import QApplication, QSystemTrayIcon, QMenu
 from PySide6.QtGui import QIcon, QAction
 from PySide6.QtCore import QTimer
 
+from vox.admin.console import AdminConsole  # noqa: E402
 from vox.core.config import SettingsModel
 from vox.core.debug_logging import debug_logger
 from vox.core.logging import get_logger
@@ -59,6 +60,7 @@ class VoxApp:
         self._overlay = None  # type: ignore[assignment]  # OverlayWindow
         self._tray = None  # type: ignore[assignment]  # QSystemTrayIcon
         self._manager = DictationManager(enabled=False)
+        self._admin_console = None  # type: ignore[assignment]  # AdminConsole
         self._wi: WindowsIntegrationManager = windows_integration
         self._hotkey_id: Optional[int] = None
 
@@ -87,6 +89,12 @@ class VoxApp:
         from vox.dictation.ui.overlay_window import OverlayWindow
 
         self._overlay = OverlayWindow()
+
+        # 4.5. Create admin console (lazy import)
+        self._admin_console = AdminConsole(
+            manager=self._manager,
+            settings=self._settings,
+        )
 
         # 5. Wire dictation callbacks to UI
         self._manager.set_callbacks(
@@ -126,6 +134,13 @@ class VoxApp:
         # Stop dictation if running
         if self._manager.is_running:
             self._manager.stop()
+
+        # Close admin console if open
+        if self._admin_console is not None:
+            try:
+                self._admin_console.close()
+            except Exception:  # pragma: no cover - defensive
+                pass
 
         # Stop Windows integration
         try:
@@ -186,6 +201,13 @@ class VoxApp:
                     OverlayState(recording=True, message="Recording")
                 )
 
+    def _show_admin_console(self) -> None:
+        """Show the admin console window."""
+        if self._admin_console is not None:
+            self._admin_console.show()
+            self._admin_console.raise_()
+            self._admin_console.activateWindow()
+
     # -- system tray --------------------------------------------------------
 
     def _setup_tray(self) -> None:
@@ -201,6 +223,10 @@ class VoxApp:
         show_action = QAction("Show", self._qt_app)
         show_action.triggered.connect(self._window.show)
         menu.addAction(show_action)
+
+        admin_action = QAction("Admin Console", self._qt_app)
+        admin_action.triggered.connect(self._show_admin_console)
+        menu.addAction(admin_action)
 
         menu.addSeparator()
 
