@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMessageBox,
+    QProgressBar,
     QPushButton,
     QSplitter,
     QTabWidget,
@@ -121,6 +122,8 @@ class AdminConsole(QWidget):
         self.tab_dictionary = self._build_dictionary_tab()
         self.tab_diagnostics = self._build_diagnostics_tab()
         self.tab_security = self._build_security_tab()
+        self.tab_models = self._build_models_tab()
+        self.tab_audio = self._build_audio_tab()
 
         self.tabs.addTab(self.tab_overview, "Overview")
         self.tabs.addTab(self.tab_privacy, "Privacy & Data")
@@ -128,6 +131,8 @@ class AdminConsole(QWidget):
         self.tabs.addTab(self.tab_dictionary, "Personal Dictionary")
         self.tabs.addTab(self.tab_diagnostics, "Diagnostics")
         self.tabs.addTab(self.tab_security, "Security")
+        self.tabs.addTab(self.tab_models, "Models")
+        self.tabs.addTab(self.tab_audio, "Audio Diagnostics")
 
         layout.addWidget(self.tabs)
 
@@ -407,6 +412,8 @@ class AdminConsole(QWidget):
         self._refresh_dictionary()
         self._refresh_diagnostics()
         self._refresh_security()
+        self._refresh_models()
+        self._refresh_audio()
 
     def _refresh_overview(self) -> None:
         # ASR engine / dictation state
@@ -873,6 +880,197 @@ class AdminConsole(QWidget):
         except Exception as exc:
             QMessageBox.critical(self, "Vault Wipe Failed", str(exc))
 
+    # ----------------------------------------------------------------- Models --
+
+    def _build_models_tab(self) -> QWidget:
+        widget = QWidget()
+        layout = QVBoxLayout(widget)
+
+        # Available models list
+        models_group = QGroupBox("Available ASR Models")
+        models_layout = QVBoxLayout(models_group)
+
+        self.models_table = QTableWidget()
+        self.models_table.setColumnCount(4)
+        self.models_table.setHorizontalHeaderLabels(
+            ["Model Name", "Size", "Compute", "Status"]
+        )
+        self.models_table.horizontalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.Stretch
+        )
+        models_layout.addWidget(self.models_table)
+
+        layout.addWidget(models_group)
+
+        # Model actions
+        actions_group = QGroupBox("Model Actions")
+        actions_layout = QHBoxLayout(actions_group)
+
+        self.model_combo = QComboBox()
+        self.model_combo.addItems(["tiny.int8", "base.int8", "small.int8"])
+        self.model_combo.setEditable(True)
+        actions_layout.addWidget(QLabel("Model:"))
+        actions_layout.addWidget(self.model_combo)
+
+        btn_load_model = QPushButton("Load Model")
+        btn_load_model.clicked.connect(self._load_selected_model)
+        actions_layout.addWidget(btn_load_model)
+
+        btn_unload_model = QPushButton("Unload Model")
+        btn_unload_model.clicked.connect(self._unload_model)
+        actions_layout.addWidget(btn_unload_model)
+
+        layout.addWidget(actions_group)
+        layout.addStretch()
+        return widget
+
+    def _refresh_models(self) -> None:
+        # Discover available models in HF cache + app models dir
+        from vox.core.config import get_app_dirs
+        app_dirs = get_app_dirs()
+        cache_dir = app_dirs.models / "whisper"
+
+        available = []
+        if cache_dir.exists():
+            for entry in cache_dir.iterdir():
+                if entry.is_dir() and "faster-whisper" in entry.name:
+                    # Extract model name from path like models--Systran--faster-whisper-tiny
+                    parts = entry.name.split("--")
+                    model_name = parts[-1] if parts else entry.name
+                    available.append(model_name)
+
+        loaded_model = None
+        if self.manager is not None and self.manager.is_loaded:
+            try:
+                loaded_model = self.manager._engine._asr.model_id
+            except AttributeError:
+                loaded_model = None
+
+        self.models_table.setRowCount(len(available))
+        for i, name in enumerate(available):
+            self.models_table.setItem(i, 0, QTableWidgetItem(name))
+            self.models_table.setItem(i, 1, QTableWidgetItem("~80 MB"))
+            self.models_table.setItem(i, 2, QTableWidgetItem("int8 (CPU)"))
+            status = "Loaded" if loaded_model == name else "Not loaded"
+            item = QTableWidgetItem(status)
+            if loaded_model == name:
+                item.setForeground(Qt.GlobalColor.darkGreen)
+            self.models_table.setItem(i, 3, item)
+
+        # Update combo box
+        current = self.model_combo.currentText()
+        self.model_combo.clear()
+        self.model_combo.addItems(available or ["tiny.int8", "base.int8", "small.int8"])
+        if current in available:
+            self.model_combo.setCurrentText(current)
+
+        if self.manager is not None:
+            self.model_combo.setEnabled(not self.manager.is_loaded)
+
+    @Slot()
+    def _load_selected_model(self) -> None:
+        model_name = self.model_combo.currentText().strip()
+        if not model_name:
+            QMessageBox.warning(self, "No Model", "Enter a model name.")
+            return
+        if self.manager is None:
+            QMessageBox.warning(self, "Not Available", "Dictation manager not available.")
+            return
+        try:
+            self.manager.load_model(model_name)
+            self._refresh_models()
+            self._refresh_overview()
+        except Exception as exc:
+            QMessageBox.critical(self, "Model Load Failed", str(exc))
+
+    @Slot()
+    def _unload_model(self) -> None:
+        if self.manager is None:
+            return
+        try:
+            self.manager.unload_model()
+            self._refresh_models()
+            self._refresh_overview()
+        except Exception as exc:
+            QMessageBox.critical(self, "Model Unload Failed", str(exc))
+
+    # ------------------------------------------------------------------ Audio --
+
+    def _build_audio_tab(self) -> QWidget:
+        widget = QWidget()
+        layout = QVBoxLayout(widget)
+
+        # Input devices list
+        devices_group = QGroupBox("Audio Input Devices")
+        devices_layout = QVBoxLayout(devices_group)
+
+        self.audio_table = QTableWidget()
+        self.audio_table.setColumnCount(4)
+        self.audio_table.setHorizontalHeaderLabels(
+            ["Device Name", "Index", "Sample Rate", "Status"]
+        )
+        self.audio_table.horizontalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.Stretch
+        )
+        devices_layout.addWidget(self.audio_table)
+
+        layout.addWidget(devices_group)
+
+        # Live level meter
+        level_group = QGroupBox("Live Input Level")
+        level_layout = QVBoxLayout(level_group)
+
+        self.level_meter = QProgressBar()
+        self.level_meter.setRange(0, 1000)
+        self.level_meter.setValue(0)
+        level_layout.addWidget(self.level_meter)
+
+        self.level_text = QLabel("Level: 0.00")
+        level_layout.addWidget(self.level_text)
+
+        btn_refresh_audio = QPushButton("Refresh Devices")
+        btn_refresh_audio.clicked.connect(self._refresh_audio)
+        level_layout.addWidget(btn_refresh_audio)
+
+        layout.addWidget(level_group)
+        layout.addStretch()
+        return widget
+
+    def _refresh_audio(self) -> None:
+        try:
+            import sounddevice as sd
+
+            devices = sd.query_devices()
+            default_idx = sd.default.device[0]
+        except Exception:
+            devices = []
+            default_idx = None
+
+        self.audio_table.setRowCount(len(devices))
+        for i, dev in enumerate(devices):
+            if dev.get("max_input_channels", 0) > 0:
+                idx = i
+                name = dev.get("name", "Unknown")
+                sr = int(dev.get("default_samplerate", 0))
+                status = "Default" if idx == default_idx else "Available"
+                self.audio_table.setItem(i, 0, QTableWidgetItem(name))
+                self.audio_table.setItem(i, 1, QTableWidgetItem(str(idx)))
+                self.audio_table.setItem(i, 2, QTableWidgetItem(f"{sr} Hz"))
+                item = QTableWidgetItem(status)
+                if idx == default_idx:
+                    item.setForeground(Qt.GlobalColor.darkGreen)
+                self.audio_table.setItem(i, 3, item)
+
+        # Update level meter from capture if running
+        if self.manager is not None and self.manager.is_running:
+            try:
+                capture = self.manager._engine._capture
+                if capture is not None:
+                    level = capture.level()
+                    self.level_meter.setValue(int(level * 1000))
+                    self.level_text.setText(f"Level: {level:.3f}")
+            except AttributeError:
+                pass
 
 def main() -> int:
     """Standalone entry point for the admin console."""
