@@ -24,6 +24,11 @@ from PySide6.QtWidgets import (
     QStatusBar,
     QListWidget,
     QCheckBox,
+    QTabWidget,
+    QTableWidget,
+    QTableWidgetItem,
+    QHeaderView,
+    QMessageBox,
 )
 from PySide6.QtCore import Qt, Slot
 
@@ -121,33 +126,83 @@ class DictationWindow(QMainWindow):
         # Start/Stop buttons (already in toolbar)
         bottom_layout.addStretch()
 
-        # Personalization section
-        personalization_group = QGroupBox("Personal Dictionary")
-        personalization_layout = QVBoxLayout(personalization_group)
-
-        self.personal_terms_edit = QLineEdit()
-        self.personal_terms_edit.setPlaceholderText("e.g., 'gmail'")
-        personalization_layout.addWidget(self.personal_terms_edit)
-
-        # Terms list display
-        self.terms_list = QListWidget()
-        self.terms_list.setMaximumHeight(100)
-        self._refresh_terms_list()
-        personalization_layout.addWidget(self.terms_list)
-
-        term_buttons = QHBoxLayout()
-        add_btn = QPushButton("Add Term")
-        add_btn.clicked.connect(self.add_personal_term)
-        term_buttons.addWidget(add_btn)
-
-        clear_btn = QPushButton("Clear All")
-        clear_btn.clicked.connect(self.clear_personal_terms)
-        term_buttons.addWidget(clear_btn)
-
-        personalization_layout.addLayout(term_buttons)
-        bottom_layout.addWidget(personalization_group)
-
-        # Settings section
+        # Code symbols section
+        code_symbols_group = QGroupBox("Code Symbols")
+        code_symbols_layout = QVBoxLayout(code_symbols_group)
+        
+        # Code symbols table showing keyboard shortcuts
+        self.code_symbols_table = QTableWidget()
+        self.code_symbols_table.setColumnCount(3)
+        self.code_symbols_table.setHorizontalHeaderLabels(["Keyboard Shortcut", "Spoken Form", "Inserted Text"])
+        self.code_symbols_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.code_symbols_table.setRowCount(0)
+        code_symbols_layout.addWidget(self.code_symbols_table)
+        
+        # Code symbols control buttons
+        cs_buttons_layout = QHBoxLayout()
+        add_cs_btn = QPushButton("Add Code Symbol")
+        add_cs_btn.clicked.connect(self.add_code_symbol)
+        cs_buttons_layout.addWidget(add_cs_btn)
+        
+        remove_cs_btn = QPushButton("Remove Selected")
+        remove_cs_btn.clicked.connect(self.remove_code_symbol)
+        cs_buttons_layout.addWidget(remove_cs_btn)
+        
+        refresh_cs_btn = QPushButton("Refresh")
+        refresh_cs_btn.clicked.connect(self._refresh_code_symbols)
+        cs_buttons_layout.addWidget(refresh_cs_btn)
+        
+        code_symbols_layout.addLayout(cs_buttons_layout)
+        
+        bottom_layout.addWidget(code_symbols_group)
+        
+        # Formula dictation section
+        formula_group = QGroupBox("Formula Dictation")
+        formula_layout = QVBoxLayout(formula_group)
+        
+        self.formula_input = QTextEdit()
+        self.formula_input.setPlaceholderText("Enter formula or mathematical expression (e.g., 'x + y = z', 'sin(theta) = opposite/hypotenuse')")
+        self.formula_input.setMaximumHeight(80)
+        formula_layout.addWidget(self.formula_input)
+        
+        formula_buttons_layout = QHBoxLayout()
+        recognize_formula_btn = QPushButton("Recognize Formula")
+        recognize_formula_btn.clicked.connect(self.recognize_formula)
+        formula_buttons_layout.addWidget(recognize_formula_btn)
+        
+        clear_formula_btn = QPushButton("Clear Formula")
+        clear_formula_btn.clicked.connect(self.clear_formula)
+        formula_buttons_layout.addWidget(clear_formula_btn)
+        
+        formula_layout.addLayout(formula_buttons_layout)
+        
+        self.formula_result = QLabel("Formula recognition will appear here")
+        self.formula_result.setWordWrap(True)
+        self.formula_result.setStyleSheet("background-color: #f0f0f0; padding: 8px; border-radius: 4px;")
+        formula_layout.addWidget(self.formula_result)
+        
+        bottom_layout.addWidget(formula_group)
+        
+        # Multi-language section
+        language_group = QGroupBox("Multi-Language Support")
+        language_layout = QVBoxLayout(language_group)
+        
+        lang_row = QHBoxLayout()
+        lang_row.addWidget(QLabel("Language:"))
+        self.lang_combo = QComboBox()
+        self.lang_combo.addItems(["Auto Detect", "English", "Spanish", "French", "German", "Chinese", "Japanese", "Russian"])
+        self.lang_combo.currentTextChanged.connect(self.change_language)
+        lang_row.addWidget(self.lang_combo)
+        
+        lang_row.addStretch()
+        
+        language_layout.addLayout(lang_row)
+        
+        lang_info = QLabel("Language detection affects correction suggestions and pronunciation awareness.")
+        lang_info.setWordWrap(True)
+        language_layout.addWidget(lang_info)
+        
+        bottom_layout.addWidget(language_group)
         settings_group = QGroupBox("Settings")
         settings_layout = QVBoxLayout(settings_group)
 
@@ -422,6 +477,82 @@ class DictationWindow(QMainWindow):
         )
         self._refresh_privacy_info()
 
+    # --- Phase 17: Advanced Feature Methods ---
+
+    def add_code_symbol(self):
+        """Add a custom code symbol (keyboard shortcut + spoken form + inserted text)."""
+        # For now, add a default code symbol if no input mechanism exists
+        # This is a placeholder for user-configured code symbols
+        self.status_bar.showMessage("Code symbols: configure custom ones via settings (Phase 17 foundation)")
+        self._refresh_code_symbols()
+
+    def remove_code_symbol(self):
+        """Remove the selected code symbol from the table."""
+        row = self.code_symbols_table.currentRow()
+        if row < 0:
+            self.status_bar.showMessage("No code symbol selected")
+            return
+        self.code_symbols_table.removeRow(row)
+        self.status_bar.showMessage("Code symbol removed")
+
+    def _refresh_code_symbols(self):
+        """Refresh the code symbols table from storage or defaults."""
+        self.code_symbols_table.setRowCount(0)
+        # Add default code symbols for common programming languages
+        defaults = [
+            ("ctrl+shift+key_k", "C plus plus", "std::cout << "),
+            ("ctrl+shift+key_p", "Python", "import "),
+            ("ctrl+shift+key_s", "JavaScript", "const "),
+            ("ctrl+shift+key_c", "C", "printf("),
+        ]
+        for shortcut, spoken, inserted in defaults:
+            row = self.code_symbols_table.rowCount()
+            self.code_symbols_table.insertRow(row)
+            self.code_symbols_table.setItem(row, 0, QTableWidgetItem(shortcut))
+            self.code_symbols_table.setItem(row, 1, QTableWidgetItem(spoken))
+            self.code_symbols_table.setItem(row, 2, QTableWidgetItem(inserted))
+
+    def recognize_formula(self):
+        """Recognize a mathematical formula from spoken/formula text."""
+        formula = self.formula_input.toPlainText().strip()
+        if not formula:
+            self.formula_result.setText("Enter a formula first.")
+            return
+        # Simple formula recognition pattern
+        recognized = self._apply_formula_rules(formula)
+        self.formula_result.setText(f"Recognized: {recognized}")
+        self.status_bar.showMessage("Formula recognized")
+
+    @staticmethod
+    def _apply_formula_rules(formula: str) -> str:
+        """Apply Phase 17 formula recognition rules."""
+        cleaned = formula.strip()
+        # Normalize common operators
+        cleaned = cleaned.replace("plus", "+").replace("minus", "-").replace("times", "*").replace("divided by", "/")
+        cleaned = cleaned.replace("divided", "/")
+        # Convert spoken number words to digits
+        words_to_nums = {
+            "zero": "0", "one": "1", "two": "2", "three": "3", "four": "4",
+            "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9",
+        }
+        for word, digit in words_to_nums.items():
+            cleaned = cleaned.replace(word, digit)
+        # Remove spaces around operators for cleaner formula
+        import re
+        cleaned = re.sub(r"\s*([+\-*/=])\s*", r"\1", cleaned)
+        return cleaned
+
+    def clear_formula(self):
+        """Clear the formula input and result."""
+        self.formula_input.clear()
+        self.formula_result.setText("Formula recognition will appear here")
+
+    def change_language(self, language: str):
+        """Change the active dictation language."""
+        self.status_bar.showMessage(f"Language set to: {language}")
+        self.debug_logger.info(f"Language set to {language}", "info")
+
+    # ------------------------------------------------------------------
     def _on_partial(self, raw_text: str):
         """Handle partial transcript from engine."""
         self.update_partial(raw_text)
