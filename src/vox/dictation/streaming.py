@@ -25,12 +25,13 @@ from vox.audio.capture import AudioCapture
 from vox.audio.processing import AudioProcessor
 from vox.core.errors import VoxError
 from vox.core.events import Event, EventBus
+from vox.core.logging import get_logger
+from vox.core.config import get_app_dirs
+from vox.security import secure_zero_array
 from vox.transcription.faster_whisper import FasterWhisperEngine
 from vox.transcription.interface import TranscriptionEngine, TranscriptionResult
 from vox.vad.manager import VADManager
 from vox.vad.silero import SileroVAD
-from vox.core.logging import get_logger
-from vox.core.config import get_app_dirs
 
 logger = get_logger("dictation.streaming")
 
@@ -318,10 +319,19 @@ class StreamingDictationEngine:
         if not self._segment_samples:
             return
         samples = np.concatenate(self._segment_samples).astype(np.float32)
+        result = None
         try:
             result = self._asr.transcribe(samples, self.sample_rate)
         except Exception as exc:  # pragma: no cover - defensive
             logger.warning("Partial transcription failed: %s", exc)
+        finally:
+            # Securely zero audio buffers after transcription (privacy + security)
+            secure_zero_array(samples)
+            for seg in self._segment_samples:
+                secure_zero_array(seg)
+            self._segment_samples = []
+
+        if result is None:
             return
 
         partial = PartialTranscript(
@@ -346,13 +356,21 @@ class StreamingDictationEngine:
         segment_start = self._segment_start_time or 0.0
         segment_end = time.monotonic()
 
+        result = None
         try:
             result = self._asr.transcribe(samples, self.sample_rate)
         except Exception as exc:  # pragma: no cover - defensive
             logger.warning("Final transcription failed: %s", exc)
+        finally:
+            # Securely zero audio buffers after transcription (privacy + security)
+            secure_zero_array(samples)
+            for seg in self._segment_samples:
+                secure_zero_array(seg)
             self._segment_samples = []
             self._segment_start_time = None
             self._current_partial_text = ""
+
+        if result is None:
             return
 
         transcript = FinalTranscript(
@@ -361,9 +379,6 @@ class StreamingDictationEngine:
             segment_end_s=segment_end,
             confidence=result.confidence,
         )
-        self._current_partial_text = ""
-        self._segment_samples = []
-        self._segment_start_time = None
 
         if self._on_final:
             try:

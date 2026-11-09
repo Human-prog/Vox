@@ -21,6 +21,7 @@ from vox.audio.processing import AudioProcessor
 from vox.core.errors import AudioCaptureError, AudioDeviceError
 from vox.core.events import Event, EventBus
 from vox.core.logging import get_logger
+from vox.security import secure_zero_array
 
 logger = get_logger("audio.capture")
 
@@ -149,6 +150,9 @@ class AudioCapture:
         with self._lock:
             was_recording = self._state.recording
             self._state.recording = False
+            # Securely zero all captured audio samples before discarding
+            for s in self._samples:
+                secure_zero_array(s)
             self._samples = []
         if self._stream is not None:
             try:
@@ -189,6 +193,10 @@ class AudioCapture:
             return AudioBuffer(samples=np.zeros(0, dtype=np.float32),
                                sample_rate=self._sample_rate)
         raw = np.concatenate(self._samples).astype(np.float32)
+        # Securely zero the source sample chunks after concatenation
+        for s in self._samples:
+            secure_zero_array(s)
+        self._samples = []
         # Downmix already mono (channels=1). Resample to target 16 kHz if needed.
         if self._sample_rate != 16000:
             raw = AudioProcessor.resample(raw, self._sample_rate, 16000)

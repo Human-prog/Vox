@@ -54,6 +54,7 @@ from vox.dictation.manager import DictationManager  # noqa: E402
 from vox.personalization.manager import personalization_manager  # noqa: E402
 from vox.personalization.interface import DictionaryEntry  # noqa: E402
 from vox.privacy.manager import privacy_manager  # noqa: E402
+from vox.security import voice_encryption, voice_vault  # noqa: E402
 from vox.settings.manager import load_settings, save_settings  # noqa: E402
 from vox.storage.database import close_connection, get_connection  # noqa: E402
 
@@ -119,12 +120,14 @@ class AdminConsole(QWidget):
         self.tab_settings = self._build_settings_tab()
         self.tab_dictionary = self._build_dictionary_tab()
         self.tab_diagnostics = self._build_diagnostics_tab()
+        self.tab_security = self._build_security_tab()
 
         self.tabs.addTab(self.tab_overview, "Overview")
         self.tabs.addTab(self.tab_privacy, "Privacy & Data")
         self.tabs.addTab(self.tab_settings, "Settings")
         self.tabs.addTab(self.tab_dictionary, "Personal Dictionary")
         self.tabs.addTab(self.tab_diagnostics, "Diagnostics")
+        self.tabs.addTab(self.tab_security, "Security")
 
         layout.addWidget(self.tabs)
 
@@ -403,6 +406,7 @@ class AdminConsole(QWidget):
         self._refresh_settings()
         self._refresh_dictionary()
         self._refresh_diagnostics()
+        self._refresh_security()
 
     def _refresh_overview(self) -> None:
         # ASR engine / dictation state
@@ -727,6 +731,147 @@ class AdminConsole(QWidget):
     @Slot()
     def _refresh_log(self) -> None:
         self._refresh_diagnostics()
+
+    # ---------------------------------------------------------------- Security
+
+    def _build_security_tab(self) -> QWidget:
+        widget = QWidget()
+        layout = QVBoxLayout(widget)
+
+        # Encryption status group
+        enc_group = QGroupBox("Voice Data Encryption at Rest")
+        enc_layout = QVBoxLayout(enc_group)
+
+        self.enc_status = QLabel("Encryption: checking…")
+        enc_layout.addWidget(self.enc_status)
+
+        self.enc_key_info = QLabel("Key: —")
+        enc_layout.addWidget(self.enc_key_info)
+
+        self.enc_vault_info = QLabel("Vault records: —")
+        enc_layout.addWidget(self.enc_vault_info)
+
+        layout.addWidget(enc_group)
+
+        # Key management group
+        key_group = QGroupBox("Key Management")
+        key_layout = QVBoxLayout(key_group)
+
+        btn_rotate = QPushButton("Rotate Encryption Key")
+        btn_rotate.setToolTip(
+            "Generate a new encryption key. Existing vault data encrypted with "
+            "the old key will become unrecoverable unless re-encrypted first."
+        )
+        btn_rotate.clicked.connect(self._rotate_key)
+        key_layout.addWidget(btn_rotate)
+
+        layout.addWidget(key_group)
+
+        # Vault operations group
+        vault_group = QGroupBox("Encrypted Voice Vault")
+        vault_layout = QVBoxLayout(vault_group)
+
+        self.vault_keys_list = QTextEdit()
+        self.vault_keys_list.setReadOnly(True)
+        self.vault_keys_list.setMaximumHeight(120)
+        vault_layout.addWidget(self.vault_keys_list)
+
+        btn_wipe = QPushButton("Wipe Entire Vault (Irreversible)")
+        btn_wipe.setStyleSheet("QPushButton { color: #dc2626; font-weight: bold; }")
+        btn_wipe.clicked.connect(self._wipe_vault)
+        vault_layout.addWidget(btn_wipe)
+
+        layout.addWidget(vault_group)
+
+        # Secure memory group
+        mem_group = QGroupBox("Secure Memory Handling")
+        mem_layout = QVBoxLayout(mem_group)
+
+        mem_info = QLabel(
+            "Audio buffers are securely zeroed (via Windows SecureZeroMemory) "
+            "immediately after transcription and before garbage collection. "
+            "This prevents voice samples from lingering in RAM or swap."
+        )
+        mem_info.setWordWrap(True)
+        mem_layout.addWidget(mem_info)
+
+        layout.addWidget(mem_group)
+        layout.addStretch()
+        return widget
+
+    def _refresh_security(self) -> None:
+        # Encryption status
+        available = voice_encryption.is_available()
+        self.enc_status.setText(
+            f"Encryption: {'AVAILABLE (Fernet/AES-128)' if available else 'UNAVAILABLE'}"
+        )
+
+        # Key info
+        from vox.core.config import get_app_dirs
+        key_path = get_app_dirs().config / "voice.key"
+        if key_path.exists():
+            size = key_path.stat().st_size
+            self.enc_key_info.setText(f"Key: present ({size} bytes, local only)")
+        else:
+            self.enc_key_info.setText("Key: not yet created")
+
+        # Vault info
+        try:
+            keys = voice_vault.list_keys()
+            self.enc_vault_info.setText(f"Vault records: {len(keys)}")
+            self.vault_keys_list.setPlainText("\n".join(keys) if keys else "(empty)")
+        except Exception as exc:
+            self.enc_vault_info.setText(f"Vault records: error ({exc})")
+            self.vault_keys_list.setPlainText("")
+
+    @Slot()
+    def _rotate_key(self) -> None:
+        reply = QMessageBox.question(
+            self,
+            "Rotate Encryption Key?",
+            "Rotating the encryption key generates a new key file. Any voice data "
+            "previously encrypted with the old key will become unrecoverable. "
+            "This is intended for key compromise scenarios or key retirement. "
+            "Continue?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            # Remove old key so a new one is generated on next use
+            from vox.core.config import get_app_dirs
+            key_path = get_app_dirs().config / "voice.key"
+            if key_path.exists():
+                key_path.unlink()
+            # Re-initialize encryption (forces new key generation)
+            voice_encryption._initialized = False
+            voice_encryption._ensure_initialized()
+            QMessageBox.information(self, "Key Rotated", "New encryption key generated.")
+            self._refresh_security()
+        except Exception as exc:
+            QMessageBox.critical(self, "Key Rotation Failed", str(exc))
+
+    @Slot()
+    def _wipe_vault(self) -> None:
+        reply = QMessageBox.question(
+            self,
+            "Wipe Voice Vault?",
+            "This will permanently delete all encrypted voice vault records. "
+            "This cannot be undone. Continue?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            count = voice_vault.wipe()
+            QMessageBox.information(
+                self, "Vault Wiped", f"{count} vault record(s) deleted."
+            )
+            self._refresh_security()
+        except Exception as exc:
+            QMessageBox.critical(self, "Vault Wipe Failed", str(exc))
 
 
 def main() -> int:
