@@ -4,12 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vox"
-version = "0.1.0"
+version = "1.0.0"
 description = "Local-first AI voice dictation, transcription, and intelligent correction for Windows"
 requires-python = ">=3.12"
 readme = "README.md"
 license = {text = "Proprietary - original work"}
 authors = [{name = "Arega"}]
+keywords = ["voice-dictation", "transcription", "speech-to-text", "whisper", "offline", "windows"]
 
 dependencies = [
     "numpy>=1.26",
@@ -17,6 +18,8 @@ dependencies = [
     "sounddevice>=0.4",
     "faster-whisper>=1.0",
     "onnxruntime>=1.16",
+    "cryptography>=42",
+    "PySide6>=6.12",
 ]
 
 [project.optional-dependencies]
@@ -25,9 +28,19 @@ dev = [
     "ruff",
     "mypy",
 ]
-ui = [
-    "PySide6>=6.6",
-]
+
+[project.scripts]
+vox = "vox.app:main"
+vox-admin = "vox.admin.console:main"
+vox-launch = "vox.dictation.ui.dictation_window:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["vox*"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["scripts/testing"]
+python_files = "phase*test.py"
+
+[tool.setuptools.package-data]
+vox = ["native/*.dll", "models/**/*"]

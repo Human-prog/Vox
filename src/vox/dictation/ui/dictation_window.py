@@ -203,6 +203,38 @@ class DictationWindow(QMainWindow):
         language_layout.addWidget(lang_info)
         
         bottom_layout.addWidget(language_group)
+
+        # Personal dictionary section
+        personal_dict_group = QGroupBox("Personal Dictionary")
+        personal_dict_layout = QVBoxLayout(personal_dict_group)
+
+        term_row = QHBoxLayout()
+        term_row.addWidget(QLabel("Term:"))
+        self.personal_terms_edit = QLineEdit()
+        self.personal_terms_edit.setPlaceholderText("e.g. Vox, Project Vox, Arega")
+        term_row.addWidget(self.personal_terms_edit)
+        personal_dict_layout.addLayout(term_row)
+
+        self.terms_list = QListWidget()
+        self.terms_list.setMaximumHeight(100)
+        personal_dict_layout.addWidget(self.terms_list)
+
+        term_btn_row = QHBoxLayout()
+        add_term_btn = QPushButton("Add Term")
+        add_term_btn.clicked.connect(self.add_personal_term)
+        term_btn_row.addWidget(add_term_btn)
+        remove_term_btn = QPushButton("Remove Selected")
+        remove_term_btn.clicked.connect(self.remove_personal_term)
+        term_btn_row.addWidget(remove_term_btn)
+        personal_dict_layout.addLayout(term_btn_row)
+
+        personal_dict_hint = QLabel("Personal dictionary terms are preserved across corrections and never sent outside this machine.")
+        personal_dict_hint.setWordWrap(True)
+        personal_dict_hint.setStyleSheet("color: #666; font-style: italic;")
+        personal_dict_layout.addWidget(personal_dict_hint)
+
+        bottom_layout.addWidget(personal_dict_group)
+
         settings_group = QGroupBox("Settings")
         settings_layout = QVBoxLayout(settings_group)
 
@@ -379,6 +411,20 @@ class DictationWindow(QMainWindow):
                 self.terms_list.addItem(f"{entry.term} → {entry.preferred_spelling}")
         except Exception as exc:  # pragma: no cover - defensive
             self.debug_logger.warn(f"Failed to refresh terms list: {exc}", "warning")
+
+    @Slot()
+    def remove_personal_term(self):
+        """Remove the selected term from the personal dictionary."""
+        selected = self.terms_list.currentItem()
+        if not selected:
+            self.status_bar.showMessage("Select a term first")
+            return
+        item_text = selected.text()
+        term = item_text.split(" → ")[0]
+        self.personalization.remove_term(term)
+        self._refresh_terms_list()
+        self.debug_logger.info(f"Removed term: {term}", "info")
+        self.status_bar.showMessage(f"Removed term: {term}")
 
     def _on_settings_mode_changed(self, mode_text: str):
         """Handle settings mode combo change."""

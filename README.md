@@ -2,9 +2,13 @@
 
 Local-first AI voice dictation, transcription, and intelligent correction for Windows.
 
+## Version
+
+**1.0.0** — Release candidate. All planned phases (0-17) complete.
+
 ## Purpose
 
-Project Vox is an original Windows desktop application that lets you speak naturally into any text field, makes mistakes mid-sentence, corrects yourself out loud, and produces accurate, readable text without changing what you intended to say.
+Project Vox is an original Windows desktop application that lets you speak naturally into any text field and produces accurate, readable text without changing what you intended to say.
 
 It is **not** a microphone recorder or a cloud speech-to-text wrapper. It is a full local pipeline:
 
@@ -18,8 +22,8 @@ Final Validation -> Windows Text Insertion
 
 - **Local-first:** All essential transcription and correction runs offline. No cloud API is required for the core product.
 - **Meaning preservation:** Corrections never silently rewrite intent, names, numbers, or technical terms.
-- **Privacy by default:** Audio lives in memory during processing and is released after completion. No telemetry, no uploads, no hidden recording.
-- **No subscription:** No paid API or mandatory local LLM for core functionality.
+- **Privacy by default:** Audio lives in memory during processing and is released after completion. No telemetry, no uploads, no hidden recording. Microphone recording is disabled by default — explicit opt-in required.
+- **No subscription:** No paid API or mandatory local LLM for core functionality. Optional local AI via Ollama runs entirely on your machine.
 - **Original product:** No copied branding, source code, or distinctive interface design from existing products.
 
 ## Hardware and development environment (observed)
@@ -29,29 +33,66 @@ Final Validation -> Windows Text Insertion
 - GPU: AMD Radeon 780M integrated graphics (shared memory, no CUDA)
 - OS: Windows 11
 - Python: 3.12.10 with faster-whisper 1.2.1, numpy, torch, onnxruntime, pydantic, sounddevice
-- Ollama 0.35.1 available locally (phi4-mini 2.5 GB, phi4 9.1 GB, gemma4:26b 18 GB, qwen2.5-coder:7b 4.7 GB)
+- Ollama 0.35.1 available locally (phi4-mini 2.5 GB, phi4, gemma4:26b, qwen2.5-coder:7b)
 - Microphones detected: AMD Audio Device array (default), Realtek HD Audio Mic, Stereo Mix, and others
 
-## Technology stack (evaluated)
+## Technology stack
 
 | Layer | Choice | Notes |
 |---|---|---|
 | Language | Python 3.12 | Type hints, pydantic |
 | Audio capture | sounddevice + WASAPI | Windows native, device enumeration |
 | VAD | Silero VAD (ONNX) | onnxruntime already installed |
-| Speech recognition | faster-whisper (CPU, quantized) | Installed and verified; whisper.cpp evaluated as alternative |
-| Local AI (optional) | llama.cpp / Ollama | phi4-mini fits 16 GB; never required |
-| Desktop UI | PySide6 | To be evaluated in Phase 1 |
+| Speech recognition | faster-whisper (CPU, quantized) | Installed and verified |
+| Local AI (optional) | Ollama (localhost) | phi4-mini fits 16 GB; never required |
+| Desktop UI | PySide6 6.12 | Main window + Admin Console |
 | Storage | SQLite | Local config, dictionary, optional history |
-| Windows integration | Win32 hotkeys, SendInput/clipboard, TSF evaluated | Text insertion into other apps |
+| Windows integration | Win32 hotkeys, SendInput/clipboard | Text insertion into other apps |
+| Encryption | cryptography (Fernet) | Voice data encrypted at rest |
+| Packaging | setuptools / pip | `pip install -e .` or setup.bat |
+
+## Quick start (consumer)
+
+1. **Install:** Double-click `setup.bat` — creates a virtual environment,
+   installs dependencies, and places a "Project Vox" shortcut on your desktop.
+2. **Launch:** Double-click the desktop shortcut or run `launch.bat`.
+3. **First run:** The setup wizard guides you through microphone selection,
+   privacy settings, and downloading the ASR model (~150 MB).
+4. **Use:** Press your configured hotkey (default `Ctrl+Shift+V`) to start
+   dictation into any text field. Speak naturally; corrections preserve meaning.
+
+## Manual installation (developers)
+
+```bash
+# From the Project Vox directory:
+pip install -r requirements.txt
+PYTHONPATH=src python -m vox.dictation.ui.dictation_window
+
+# Or install the package:
+pip install -e .
+vox
+```
+
+## Privacy & security
+
+- Microphone recording is **disabled by default**. Enable via Admin Console >
+  Settings > "Microphone recording".
+- Audio buffers are zeroed in memory immediately after processing.
+- Voice data stored at rest is encrypted with Fernet (AES-128-CBC) keys
+  managed locally under `%LOCALAPPDATA%\Project Vox\config\voice.key`.
+- No telemetry, no uploads, no cloud calls for core features.
 
 ## Project status
 
-**Current phase: Phase 0 — Research and Requirements** (in progress)
+**All phases 0-17 complete.** Features include:
 
-This repository contains Phase 0 architecture and requirements documents under `docs/`. No application code is implemented yet. Phases proceed one at a time; a phase is complete only when its acceptance criteria pass.
+- Phase 5-10: Deterministic correction pipeline, personal dictionary,
+  local AI (Ollama), context-aware formatting, Windows integration,
+  push-to-talk, streaming dictation, snippets
+- Phase 12-17: PySide6 main window + Admin Console (8 tabs), debug logger,
+  voice data security, microphone protection settings, models + audio diagnostics
 
-See `ROADMAP.md` for the full phase plan and `docs/` for the detailed design.
+See `ROADMAP.md` for the full phase plan.
 
 ## Location
 
@@ -64,4 +105,5 @@ Desktop/
 
 ## License
 
-Original work. Third-party models and dependencies carry their own licenses; verify before distribution (see `docs/model-evaluation.md`).
+MIT License. Third-party models and dependencies carry their own licenses;
+verify before distribution.

@@ -87,7 +87,7 @@ class MainWindow(QMainWindow):
         self.btn_start = QPushButton("▶ Start Dictation")
         self.btn_stop = QPushButton("■ Stop Dictation")
         self.btn_stop.setEnabled(False)
-        self.btn_style()
+        self._btn_style()
         ctrl.addWidget(self.btn_start)
         ctrl.addWidget(self.btn_stop)
         ctrl.addStretch(1)

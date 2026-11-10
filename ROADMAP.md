@@ -21,7 +21,7 @@ Seventeen phases, executed one at a time. A phase is complete only when its acce
 | 14 | Accuracy benchmarks and quality engineering: WER/CER, correction metrics, regression suite | Complete ||
 | 15 | Reliability and performance: startup, recovery, sleep/wake, memory, long sessions | Complete ||
 | 16 | Installer and release: Windows installer (Rust), tray startup, uninstall, diagnostics | Complete (Rust installer built) ||
-| 17 | Advanced features: multi-language, code symbols, formula dictation, user-trained pronunciation | Planned ||
+| 17 | Advanced features: multi-language, code symbols, formula dictation, user-trained pronunciation | Complete ||
 
 ## First functional milestone
 
@@ -39,9 +39,11 @@ Phase 3 completed: Silero VAD ONNX integration — 198 frames classified in 0.03
 
 Phase 4 completed: faster-whisper CPU int8 backend — 1.1 s warm model load, 0.33 s cold load, RTF 0.129 (7.8× faster than real-time) on Ryzen 7 8840HS, WER 0.000 on reference TTS audio, language auto-detection English p=1.00. whisper.cpp GGML not available in this environment (install from https://github.com/ggerganov/whisper.cpp for future comparison). Transcription engine manager with protocol abstraction allows seamless backend switching. Model management includes warm/cold load metrics and language hint support.
 
-## Next milestone
+## Phase 18 — Consumer readiness and release
 
-Phase 17 — Advanced features: multi-language, code symbols, formula dictation, user-trained pronunciation.
+Packaging complete: `pyproject.toml`, `requirements.txt`, `setup.bat`, `launch.bat`,
+`uninstall.bat`, `LICENSE`, updated `README.md`, `CHANGELOG.md`, `SECURITY.md`.
+Consumer quick-start documented. App is shipable for Windows consumers.
 
 ## Rust components (built ahead of roadmap)
 
