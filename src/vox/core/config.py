@@ -137,6 +137,7 @@ class PrivacyConfig(BaseModel):
     app_detection: bool = Field(False, description="Detect foreground application (opt-in)")
     read_surrounding_text: bool = Field(False, description="Read focused text context (opt-in)")
     telemetry: bool = Field(False, description="No telemetry by default")
+    microphone_recording_allowed: bool = Field(False, description="Allow microphone recording (False = disabled by default for privacy)")
 
 
 class HotkeyConfig(BaseModel):

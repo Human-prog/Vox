@@ -79,7 +79,19 @@ class AudioCapture:
     # -- recording lifecycle ----------------------------------------------
 
     def start_recording(self, sample_rate: int = 16000) -> None:
-        """Begin recording from the selected device into memory."""
+        """Begin recording from the selected device into memory.
+
+        Raises ``AudioCaptureError`` if not recording, or if microphone
+        recording is disabled in privacy settings.
+        """
+        from vox.settings.manager import load_settings
+
+        settings = load_settings()
+        if not settings.privacy.microphone_recording_allowed:
+            raise AudioCaptureError(
+                "Microphone recording is disabled by privacy settings. "
+                "Enable 'microphone_recording_allowed' in settings first."
+            )
         with self._lock:
             if self._state.recording:
                 raise AudioCaptureError("Already recording")

@@ -287,6 +287,7 @@ class AdminConsole(QWidget):
         self.save_transcripts_cb = QCheckBox("Save transcripts")
         self.save_audio_cb = QCheckBox("Save audio")
         self.telemetry_cb = QCheckBox("Telemetry")
+        self.microphone_recording_cb = QCheckBox("Microphone recording")
 
         for cb in (
             self.correction_cb,
@@ -295,6 +296,7 @@ class AdminConsole(QWidget):
             self.save_transcripts_cb,
             self.save_audio_cb,
             self.telemetry_cb,
+            self.microphone_recording_cb,
         ):
             cb.stateChanged.connect(self._on_toggle_changed)
             toggles_layout.addWidget(cb)
@@ -621,6 +623,7 @@ class AdminConsole(QWidget):
         self.settings.privacy.save_transcripts = self.save_transcripts_cb.isChecked()
         self.settings.privacy.save_audio = self.save_audio_cb.isChecked()
         self.settings.privacy.telemetry = self.telemetry_cb.isChecked()
+        self.settings.privacy.microphone_recording_allowed = self.microphone_recording_cb.isChecked()
 
     @Slot()
     def _save_settings(self) -> None:

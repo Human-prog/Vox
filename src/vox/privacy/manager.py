@@ -297,6 +297,7 @@ class PrivacyManager:
             "telemetry_off_by_default": settings.privacy.telemetry is False,
             "local_ai_off_by_default": settings.correction.use_local_ai is False,
             "context_formatting_off_by_default": settings.formatting.enabled is False,
+            "microphone_recording_disabled_by_default": settings.privacy.microphone_recording_allowed is False,
         }
 
 
