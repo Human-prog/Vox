@@ -8,7 +8,7 @@ version = "1.0.0"
 description = "Local-first AI voice dictation, transcription, and intelligent correction for Windows"
 requires-python = ">=3.12"
 readme = "README.md"
-license = {text = "Proprietary - original work"}
+license = {text = "MIT"}
 authors = [{name = "Arega"}]
 keywords = ["voice-dictation", "transcription", "speech-to-text", "whisper", "offline", "windows"]
 
