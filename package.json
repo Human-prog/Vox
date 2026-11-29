@@ -1,0 +1,26 @@
+{
+  "name": "project-vox",
+  "version": "1.0.0",
+  "description": "Local-first AI voice dictation, transcription, and intelligent correction for Windows",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test:playwright": "playwright test",
+    "test:playwright:ui": "playwright test --ui",
+    "test:playwright:headed": "playwright test --headed",
+    "test:playwright:debug": "playwright test --debug",
+    "lint": "ruff check src scripts",
+    "typecheck": "mypy src",
+    "test:python": "pytest scripts/testing -v",
+    "admin": "python -m vox.admin.console",
+    "launch": "python -m vox.dictation.ui.dictation_window",
+    "app": "python -m vox.app"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.45.0",
+    "playwright": "^1.45.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

@@ -75,6 +75,7 @@ class PrivacyManager:
                         "settings",
                         "personal_dictionary",
                         "correction_preferences",
+                        "correction_history",
                     ):
                         cur = conn.execute(
                             f"SELECT COUNT(*) AS c FROM {table}"
@@ -87,7 +88,7 @@ class PrivacyManager:
             entries.append(
                 DataInventoryEntry(
                     location=str(db_path),
-                    description="SQLite database (settings, personal dictionary, correction preferences)",
+                    description="SQLite database (settings, personal dictionary, correction preferences, correction history)",
                     exists=True,
                     size_bytes=size,
                     record_count=record_count,
@@ -97,7 +98,7 @@ class PrivacyManager:
             entries.append(
                 DataInventoryEntry(
                     location=str(db_path),
-                    description="SQLite database (settings, personal dictionary, correction preferences)",
+                    description="SQLite database (settings, personal dictionary, correction preferences, correction history)",
                     exists=False,
                 )
             )
@@ -176,14 +177,19 @@ class PrivacyManager:
             conn = get_connection()
             try:
                 conn.execute("DELETE FROM settings")
+                conn.execute("DELETE FROM correction_history")
                 conn.commit()
             finally:
                 close_connection(conn)
             results["settings"] = True
-            logger.info("Deleted all settings (privacy: user-requested)")
+            results["correction_history"] = True
+            logger.info(
+                "Deleted all settings and correction history (privacy: user-requested)"
+            )
         except StorageError as exc:
             logger.warning("Failed to delete settings: %s", exc)
             results["settings"] = False
+            results["correction_history"] = False
 
         # 3. Log files
         log_dir = self.app_dirs.logs
@@ -267,11 +273,29 @@ class PrivacyManager:
                     (f"-{max_correction_history_days} days",),
                 )
                 conn.commit()
-                removed["correction_records"] = cur.rowcount
+                removed["correction_records"] = cur.rowcount or 0
                 if removed["correction_records"] > 0:
                     logger.info(
                         "Pruned %d old correction preference records (retention: %d days)",
                         removed["correction_records"],
+                        max_correction_history_days,
+                    )
+
+                # Prune old correction history records as well
+                cur = conn.execute(
+                    """
+                    DELETE FROM correction_history
+                    WHERE timestamp < datetime('now', ?)
+                    """,
+                    (f"-{max_correction_history_days} days",),
+                )
+                conn.commit()
+                pruned_history = cur.rowcount or 0
+                removed["correction_records"] += pruned_history
+                if pruned_history > 0:
+                    logger.info(
+                        "Pruned %d old correction history records (retention: %d days)",
+                        pruned_history,
                         max_correction_history_days,
                     )
             finally:
@@ -298,6 +322,7 @@ class PrivacyManager:
             "local_ai_off_by_default": settings.correction.use_local_ai is False,
             "context_formatting_off_by_default": settings.formatting.enabled is False,
             "microphone_recording_disabled_by_default": settings.privacy.microphone_recording_allowed is False,
+            "correction_review_enabled_by_default": settings.correction.enable_correction_review is True,
         }
 
 

@@ -167,6 +167,27 @@ class StableTextInserter:
             self._inserted_text = ""
         logger.debug("Insertion segment cancelled")
 
+    def replace_inserted(self, text: str) -> None:
+        """Replace whatever is currently on screen with ``text``.
+
+        Used for undoing corrections after a dictation segment has ended:
+        backspaces the current inserted text and inserts ``text`` in full.
+        No active segment is required. Focus is verified before any edit —
+        nothing happens if Windows integration is disabled or focus
+        verification fails.
+        """
+        if not self._enabled:
+            return
+        with self._lock:
+            current = self._inserted_text
+            self._segment_active = False
+            if current == text:
+                # Already on screen — nothing to do
+                return
+            self._do_insert(text, replace=True)
+            self._inserted_text = text
+        logger.debug("Insertion replaced via replace_inserted")
+
     # -- internals ----------------------------------------------------------
 
     def _do_insert(self, text: str, replace: bool) -> None:

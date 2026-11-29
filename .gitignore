@@ -40,3 +40,8 @@ build/
 native/*/target/
 installer/*/target/
 **/Cargo.lock
+
+# Node / dashboard deps
+node_modules/
+package-lock.json
+

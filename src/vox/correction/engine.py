@@ -18,6 +18,7 @@ from typing import Callable, Optional
 
 from vox.core.config import TranscriptionMode
 from vox.core.logging import get_logger
+from vox.correction.history import CorrectionHistoryManager, CorrectionRecord
 from vox.correction.interface import (
     Correction,
     CorrectionEngine,
@@ -46,6 +47,8 @@ class CorrectionEngineImpl(CorrectionEngine):
         preferences: Optional[CorrectionPreferences] = None,
         confidence_threshold: float = 0.5,
         mode: TranscriptionMode = TranscriptionMode.CLEAN,
+        history_manager: Optional[CorrectionHistoryManager] = None,
+        record_corrections: bool = True,
     ) -> None:
         self._personalization = personalization_manager
         self._preferences = preferences or CorrectionPreferences()
@@ -55,6 +58,9 @@ class CorrectionEngineImpl(CorrectionEngine):
         self._safety_checker = SafetyChecker()
         self._confidence_threshold = confidence_threshold
         self._mode = mode
+        self._history = history_manager
+        self._record_corrections = record_corrections
+        self._last_recorded_ids: list[int] = []
 
     def is_available(self) -> bool:
         """Correction engine is always available — it's deterministic."""
@@ -125,6 +131,18 @@ class CorrectionEngineImpl(CorrectionEngine):
                 safety.safety_confidence,
             )
 
+        # Record corrections for later review / undo, when a history
+        # manager is attached and recording is enabled.
+        self._last_recorded_ids = []
+        if (
+            self._record_corrections
+            and self._history is not None
+            and result.corrections
+        ):
+            self._last_recorded_ids = self._history.record_many(
+                result.corrections
+            )
+
         return result
 
     @property
@@ -136,6 +154,50 @@ class CorrectionEngineImpl(CorrectionEngine):
     def preferences(self, value: CorrectionPreferences) -> None:
         self._preferences = value
 
+    # -- review / undo API ---------------------------------------------------
 
-# Singleton for convenience.
+    @property
+    def last_recorded_ids(self) -> list[int]:
+        """Ids of corrections recorded by the most recent :meth:`correct`
+        call, in recording order. Empty when history recording is off or
+        no corrections were produced.
+        """
+        return list(self._last_recorded_ids)
+
+    def get_correction(self, record_id: int) -> Optional[CorrectionRecord]:
+        """Return the recorded correction with ``record_id``, or None."""
+        if self._history is None:
+            return None
+        return self._history.get(record_id)
+
+    def get_pending_corrections(self, limit: int = 100) -> list[CorrectionRecord]:
+        """Applied-but-not-reversed corrections, newest first (review queue)."""
+        if self._history is None:
+            return []
+        return self._history.list_pending(limit=limit)
+
+    def get_applied_corrections(self, limit: int = 100) -> list[CorrectionRecord]:
+        """All applied corrections (including reversed), newest first."""
+        if self._history is None:
+            return []
+        return self._history.list_applied(limit=limit)
+
+    def reverse_correction(self, record_id: int) -> Optional[str]:
+        """Reverse (undo) a recorded correction.
+
+        Returns the original text that should be restored in the target
+        application, or None if the record is absent or already reversed.
+        """
+        if self._history is None:
+            return None
+        return self._history.reverse(record_id)
+
+    def clear_correction_history(self) -> int:
+        """Delete all recorded corrections. Returns the number of rows deleted."""
+        if self._history is None:
+            return 0
+        return self._history.clear_history()
+
+
+# Singleton for convenience (no history manager attached — recording off).
 correction_engine = CorrectionEngineImpl()

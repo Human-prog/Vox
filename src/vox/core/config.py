@@ -79,6 +79,10 @@ class CorrectionConfig(BaseModel):
     fix_repetitions: bool = Field(True)
     fix_grammar: bool = Field(True)
     detect_self_corrections: bool = Field(True)
+    enable_correction_review: bool = Field(
+        True,
+        description="Keep a local, reviewable history of corrections with undo support",
+    )
     confidence_threshold: float = Field(0.5, ge=0.0, le=1.0)
     use_local_ai: bool = Field(False)
 

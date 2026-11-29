@@ -16,7 +16,7 @@ from vox.core.logging import get_logger
 
 logger = get_logger("storage")
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -46,8 +46,28 @@ CREATE TABLE IF NOT EXISTS correction_preferences (
     approved INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS correction_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    timestamp TEXT NOT NULL DEFAULT (datetime('now')),
+    category TEXT NOT NULL,
+    original TEXT NOT NULL,
+    corrected TEXT NOT NULL,
+    start_char INTEGER NOT NULL,
+    end_char INTEGER NOT NULL,
+    confidence REAL NOT NULL,
+    segment_id TEXT,
+    applied INTEGER NOT NULL DEFAULT 0,
+    reversed INTEGER NOT NULL DEFAULT 0
+);
+
 CREATE INDEX IF NOT EXISTS idx_personal_dictionary_category
     ON personal_dictionary(category);
+
+CREATE INDEX IF NOT EXISTS idx_correction_history_segment
+    ON correction_history(segment_id);
+
+CREATE INDEX IF NOT EXISTS idx_correction_history_state
+    ON correction_history(applied, reversed);
 """
 
 
@@ -63,10 +83,23 @@ def get_connection() -> sqlite3.Connection:
         conn = sqlite3.connect(str(_db_path()), timeout=30)
         conn.row_factory = sqlite3.Row
         conn.executescript(SCHEMA)
-        conn.execute(
-            "INSERT OR IGNORE INTO meta(key, value) VALUES (?, ?)",
-            ("schema_version", str(SCHEMA_VERSION)),
+        # Record / migrate schema version (additive schema only — no
+        # destructive migrations). Existing databases are brought forward
+        # to the declared version by creating any missing tables above.
+        cur = conn.execute(
+            "SELECT value FROM meta WHERE key = ?", ("schema_version",)
         )
+        row = cur.fetchone()
+        if row is None:
+            conn.execute(
+                "INSERT INTO meta(key, value) VALUES (?, ?)",
+                ("schema_version", str(SCHEMA_VERSION)),
+            )
+        elif int(row["value"]) < SCHEMA_VERSION:
+            conn.execute(
+                "UPDATE meta SET value = ? WHERE key = ?",
+                (str(SCHEMA_VERSION), "schema_version"),
+            )
         conn.commit()
         logger.debug("SQLite database ready: %s", _db_path())
         return conn

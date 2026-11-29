@@ -1,0 +1,74 @@
+from __future__ import annotations
+
+COLOR_BG_MAIN = "#0F1720"        # Main background (near-black slate)
+COLOR_BG_SIDEBAR = "#141E27"     # Sidebar background
+COLOR_BG_CARD = "#1C2936"        # Card / elevated surface
+COLOR_BG_ELEVATED = "#233444"    # Slightly lighter elevated surface
+COLOR_BG_INPUT = "#16222E"       # Input field background
+COLOR_BG_HOVER = "#2A3D4F"       # Hover state
+COLOR_BG_ACTIVE = "#304A5E"      # Active / selected state
+
+COLOR_ACCENT_PRIMARY = "#2DD4BF"  # Teal — Vox brand identity
+COLOR_ACCENT_PRIMARY_HOVER = "#14B8A6"
+COLOR_ACCENT_PRIMARY_PRESSED = "#0D9488"
+COLOR_ACCENT_SECONDARY = "#60A5FA"  # Light blue accent
+
+COLOR_TEXT_PRIMARY = "#F1F5F9"    # Primary text
+COLOR_TEXT_SECONDARY = "#94A3B8"  # Secondary / muted text
+COLOR_TEXT_MUTED = "#64748B"      # Muted / placeholder text
+COLOR_TEXT_ON_ACCENT = "#064E3B"  # Text on top of accent (dark enough for contrast)
+
+COLOR_BORDER = "#334155"          # Borders between surfaces
+COLOR_BORDER_FOCUS = "#2DD4BF"    # Focus ring color
+COLOR_BORDER_INPUT = "#334155"    # Input border
+
+COLOR_SUCCESS = "#2DD4BF"
+COLOR_WARNING = "#E9B65B"
+COLOR_ERROR = "#EF4444"
+COLOR_ERROR_DARK = "#DC2626"      # For destructive action text
+
+# Typography
+FONT_FAMILY = "Segoe UI Variable, Segoe UI, sans-serif"
+FONT_SIZE_HEADING = "16px"
+FONT_SIZE_SUBHEADING = "13px"
+FONT_SIZE_BODY = "13px"
+FONT_SIZE_CAPTION = "11px"
+FONT_SIZE_META = "10px"
+FONT_WEIGHT_REGULAR = "400"
+FONT_WEIGHT_MEDIUM = "500"
+FONT_WEIGHT_SEMIBOLD = "600"
+FONT_WEIGHT_BOLD = "700"
+
+# Spacing scale (4, 8, 12, 16, 24, 32, 48, 64)
+SPACE_XS = "6px"
+SPACE_SM = "10px"
+SPACE_MD = "16px"
+SPACE_LG = "24px"
+SPACE_XL = "32px"
+
+# Border radius scale
+BORDER_RADIUS_SM = "6px"
+BORDER_RADIUS_MD = "10px"
+BORDER_RADIUS_LG = "14px"
+
+# Layout dimensions
+SIDEBAR_WIDTH = "250px"
+SIDEBAR_ITEM_HEIGHT = "44px"
+SIDEBAR_ICON_SIZE = "18px"
+HEADER_HEIGHT = "60px"
+
+# Convenience exports
+__all__ = [
+    "COLOR_BG_MAIN", "COLOR_BG_SIDEBAR", "COLOR_BG_CARD", "COLOR_BG_ELEVATED",
+    "COLOR_BG_INPUT", "COLOR_BG_HOVER", "COLOR_BG_ACTIVE",
+    "COLOR_ACCENT_PRIMARY", "COLOR_ACCENT_PRIMARY_HOVER", "COLOR_ACCENT_PRIMARY_PRESSED", "COLOR_ACCENT_SECONDARY",
+    "COLOR_TEXT_PRIMARY", "COLOR_TEXT_SECONDARY", "COLOR_TEXT_MUTED", "COLOR_TEXT_ON_ACCENT",
+    "COLOR_BORDER", "COLOR_BORDER_FOCUS", "COLOR_BORDER_INPUT",
+    "COLOR_SUCCESS", "COLOR_WARNING", "COLOR_ERROR", "COLOR_ERROR_DARK",
+    "FONT_FAMILY", "FONT_SIZE_HEADING", "FONT_SIZE_SUBHEADING", "FONT_SIZE_BODY", "FONT_SIZE_CAPTION", "FONT_SIZE_META",
+    "FONT_WEIGHT_REGULAR", "FONT_WEIGHT_MEDIUM", "FONT_WEIGHT_SEMIBOLD", "FONT_WEIGHT_BOLD",
+    "SPACE_XS", "SPACE_SM", "SPACE_MD", "SPACE_LG", "SPACE_XL",
+    "BORDER_RADIUS_SM", "BORDER_RADIUS_MD", "BORDER_RADIUS_LG",
+    "SIDEBAR_WIDTH", "SIDEBAR_ITEM_HEIGHT", "SIDEBAR_ICON_SIZE", "HEADER_HEIGHT",
+]
+

@@ -293,8 +293,17 @@ def format_transcript(text: str, profile: FormattingProfile) -> str:
         # Apply section prefix if this looks like a section header
         stripped = line.strip()
         if profile.prefix_section and stripped:
-            # Simple heuristic: line starts with # for markdown, // for code, etc.
-            pass  # Section prefix handled below
+            marker = profile.prefix_section.strip()
+            is_header = stripped.startswith(
+                ("# ", "// ", "/* ", "- ")
+            ) or (
+                line == stripped
+                and len(stripped) <= 60
+                and not any(ch in stripped for ch in ".!?:;")
+                and any(ch.isalpha() for ch in stripped)
+            )
+            if is_header and not stripped.startswith(marker):
+                indented = profile.prefix_section + indented.lstrip()
 
         # Add inline prefix/suffix
         formatted_line = indented
