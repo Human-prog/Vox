@@ -211,15 +211,49 @@ class PrivacyManager:
             results["logs"] = True  # nothing to delete
 
         # 4. Debug log (Rust DLL)
-        debug_log = self.app_dirs.logs / "debug.log"
-        if debug_log.exists():
-            try:
-                debug_log.unlink()
-                results["debug_log"] = True
-                logger.info("Deleted debug log (privacy: user-requested)")
-            except OSError as exc:  # pragma: no cover - defensive
-                logger.warning("Failed to delete debug log: %s", exc)
-                results["debug_log"] = False
+        # The Rust debugger writes to "vox-debug.log" and/or "debug.log" in the app data logs dir.
+        for log_name in ("vox-debug.log", "debug.log"):
+            log_path = self.app_dirs.logs / log_name
+            if log_path.exists():
+                try:
+                    log_path.unlink()
+                    logger.info("Deleted %s (privacy: user-requested)", log_name)
+                except OSError as exc:  # pragma: no cover - defensive
+                    logger.warning("Failed to delete %s: %s", log_name, exc)
+
+        # 5. Encrypted voice vault + key (user-requested irreversible deletion)
+        try:
+            from vox.security import voice_vault
+            vault_path = self.app_dirs.data / "voice_vault.jsonl"
+            key_path = self.app_dirs.config / "voice.key"
+            vault_deleted = False
+            if vault_path.exists():
+                vault_path.unlink()
+                vault_deleted = True
+                logger.info("Voice vault file deleted (privacy: user-requested)")
+            else:
+                logger.debug("Voice vault file not found — nothing to delete")
+            key_deleted = False
+            if key_path.exists():
+                key_path.unlink()
+                key_deleted = True
+                logger.info("Voice vault key deleted (privacy: user-requested)")
+            else:
+                logger.debug("Voice vault key not found — nothing to delete")
+            # Track success separately: vault deletion is a best-effort file delete.
+            # If the vault file existed and was removed, mark it True.
+            if vault_deleted:
+                results["voice_vault"] = True
+            else:
+                results["voice_vault"] = not vault_path.exists()  # True if already absent
+            if key_deleted:
+                results["voice_vault_key"] = True
+            else:
+                results["voice_vault_key"] = not key_path.exists()  # True if already absent
+        except Exception as exc:
+            logger.warning("Failed to delete voice vault/key: %s", exc)
+            results["voice_vault"] = False
+            results["voice_vault_key"] = False
 
         return results
 

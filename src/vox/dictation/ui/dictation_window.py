@@ -607,10 +607,9 @@ class DictationWindow(QMainWindow):
     def _on_final(self, raw_text: str, corrected_text: str):
         """Handle final transcript from engine."""
         self.update_final(raw_text, corrected_text)
-        self.debug_logger.info(
-            f"Final: raw='{raw_text}' corrected='{corrected_text}'",
-            "info",
-        )
+        # NOTE: Transcript text is NOT logged here per privacy policy.
+        # The debug log only records an info entry without content.
+        self.debug_logger.info("Final segment finalized", "info")
         self.status_bar.showMessage("Segment finalized")
 
     # -- Public update methods (called by VoxApp callbacks) ----------------

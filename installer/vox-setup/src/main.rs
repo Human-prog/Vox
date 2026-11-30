@@ -309,6 +309,14 @@ fn uninstall() {
         "InstallLocation",
     );
 
+    // Validate install directory is under LOCALAPPDATA to prevent
+    // deletion of arbitrary paths if the registry has been tampered with.
+    let allowed_base = dirs_next();
+    let allowed = install_location
+        .as_ref()
+        .map(|loc| Path::new(loc).is_absolute() && dirs_next().join(APP_NAME) == Path::new(loc).parent().parent())
+        .unwrap_or(false);
+
     // Remove shortcuts
     if let Ok(profile) = std::env::var("USERPROFILE") {
         let desktop = Path::new(&profile).join("Desktop").join(format!("{APP_NAME}.lnk"));
@@ -342,15 +350,17 @@ fn uninstall() {
         println!("Removed Add/Remove Programs entry");
     }
 
-    // Remove install directory
+    // Remove install directory — only if path is validated
     if let Some(loc) = install_location {
         let install_dir = PathBuf::from(&loc);
-        if install_dir.exists() {
+        if allowed && install_dir.exists() {
             if fs::remove_dir_all(&install_dir).is_ok() {
                 println!("Removed install directory: {}", install_dir.display());
             } else {
                 eprintln!("Warning: failed to remove install directory");
             }
+        } else if !allowed {
+            eprintln!("Warning: install location failed validation; not deleting to prevent arbitrary deletion.");
         }
     }
 

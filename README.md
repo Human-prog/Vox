@@ -46,7 +46,7 @@ Final Validation -> Windows Text Insertion
 | Speech recognition | faster-whisper (CPU, quantized) | Installed and verified |
 | Local AI (optional) | Ollama (localhost) | phi4-mini fits 16 GB; never required |
 | Desktop UI | PySide6 6.12 | Main window + Admin Console |
-| Storage | SQLite | Local config, dictionary, optional history |
+| Storage | SQLite (unencrypted) + encrypted JSONL vault | SQLite stores settings, dictionary terms, and correction history in plaintext. Voice data the user opts to save is stored in an encrypted JSONL vault (`voice_vault.jsonl`) protected by a Fernet key (`voice.key`). The key file is marked hidden on Windows but is not OS-level protected against malware running as the same user. |
 | Windows integration | Win32 hotkeys, SendInput/clipboard | Text insertion into other apps |
 | Encryption | cryptography (Fernet) | Voice data encrypted at rest |
 | Packaging | setuptools / pip | `pip install -e .` or setup.bat |
@@ -90,6 +90,10 @@ A small Express dashboard (`npm start`) exists only as an internal design previe
 - Audio buffers are zeroed in memory immediately after processing.
 - Voice data stored at rest is encrypted with Fernet (AES-128-CBC) keys
   managed locally under `%LOCALAPPDATA%\Project Vox\config\voice.key`.
+  This encryption protects the opt-in voice vault (`voice_vault.jsonl`).
+  SQLite database (`project_vox.db`) stores settings, dictionary terms, and
+  correction history in plaintext — it is not encrypted and is readable by
+  any process running as the same user.
 - No telemetry, no uploads, no cloud calls for core features.
 
 ## Enable Microphone Recording

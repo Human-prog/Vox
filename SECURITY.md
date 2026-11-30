@@ -25,6 +25,13 @@ The project is local-first and emphasizes privacy, but like any software, binari
 - **Enable branch protections** requiring passing status checks and secret scanning on all PRs.
 - Add a GitHub Actions workflow for regular dependency scanning (e.g., using `dependabot`).
 
+## Commit Provenance
+
+- Configure `user.name` and `user.email` in git so commits have verifiable authorship.
+- Consider enabling `gpgsign` in git and signing commits for auditability.
+- The repository history should be reviewed with the owner to ensure all commits have proper attribution.
+- Avoid massaging commit authorship after the fact; if commits are machine-generated (as during initial setup), document this transparently in the project onboarding guide.
+
 ## Dependency Management
 
 - Python dependencies are listed in `requirements.txt`.
