@@ -4,19 +4,16 @@ setlocal enabledelayedexpansion
 rem Project Vox Launcher (1.0.0)
 rem Activates venv if present, otherwise runs with system Python.
 
-rem Try virtual environment first
-if exist ".venv\Scripts\activate.bat" (
-    call .venv\Scripts\activate.bat
-)
+rem Enable microphone recording if not already allowed (privacy-safe default: disabled)
+python scripts\enable_microphone.py >nul 2>&1
+
+call .venv\Scripts\activate.bat 2>nul
 
 echo ========================================
 echo   Project Vox - Voice Dictation (1.0.0)
 echo   Local-first AI voice transcription
 echo ========================================
 echo.
-
-set PYTHONPATH=src
-python -m vox.dictation.ui.dictation_window
 
 if errorlevel 1 (
     echo.
