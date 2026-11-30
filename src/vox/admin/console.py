@@ -129,6 +129,14 @@ class AdminConsole(QWidget):
     # ------------------------------------------------------------------ UI --
 
     def _setup_ui(self) -> None:
+        """Set up the admin console UI with the full design system."""
+        self.setWindowTitle("Project Vox - Admin Console")
+        self.setMinimumSize(1024, 720)
+        self.resize(1024, 720)
+
+        # Apply the design system stylesheet
+        self.setStyleSheet(stylesheet())
+
         root = QHBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)

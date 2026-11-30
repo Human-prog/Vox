@@ -73,7 +73,17 @@ pip install -e .
 vox
 ```
 
-## Privacy & security
+## Admin panel
+
+Launch the admin console with:
+
+```
+python -m vox.admin.console
+```
+
+or `npm run admin` (if Node is installed). It lets you manage microphone settings, privacy, dictionary, and data.
+
+A small Express dashboard (`npm start`) exists only as an internal design preview for the admin UI. It is **not** the real Vox desktop app and is not part of the submission path. The actual product is the PySide6 desktop app launched via `launch.bat` or `python -m vox.app`.
 
 - Microphone recording is **disabled by default**. Enable via Admin Console >
   Settings > "Microphone recording".

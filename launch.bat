@@ -15,7 +15,8 @@ echo   Local-first AI voice transcription
 echo ========================================
 echo.
 
-PYTHONPATH=src python -m vox.dictation.ui.dictation_window
+set PYTHONPATH=src
+python -m vox.dictation.ui.dictation_window
 
 if errorlevel 1 (
     echo.
