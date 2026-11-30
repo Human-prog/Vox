@@ -92,7 +92,20 @@ A small Express dashboard (`npm start`) exists only as an internal design previe
   managed locally under `%LOCALAPPDATA%\Project Vox\config\voice.key`.
 - No telemetry, no uploads, no cloud calls for core features.
 
-## Project status
+## Enable Microphone Recording
+
+Run `python scripts\enable_microphone.py` to programmatically enable microphone recording. This sets the privacy setting `microphone_recording_allowed` to `True` persistently, so you can start dictation immediately without opening the Admin Console first.
+
+If you prefer the graphical approach, open the Admin Console:
+
+```
+python -m vox.admin.console
+```
+
+Navigate to **Settings** → check **"Microphone recording"** → Save.
+
+- Microphone recording is **disabled by default**. Enable via Admin Console >
+  Settings > "Microphone recording".
 
 **All phases 0-17 complete.** Features include:
 
